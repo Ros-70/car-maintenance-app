@@ -68,3 +68,9 @@ deliberate rather than overlooked.
    the APK's file name (`car-maintenance-v1.0.apk`). Bump it the same way
    you already version the HTML app (v1.1 for a small change, v2.0 for a
    bigger one) — see the comments inside that file.
+
+10. **CI verified end-to-end.** A push-triggered GitHub Actions run has
+    successfully compiled and packaged the app (unsigned, since the
+    signing secrets aren't added yet — see BLOCKERS.md). Once those
+    secrets are added and the workflow is re-run, the same pipeline
+    produces a signed, installable, released APK.

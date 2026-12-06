@@ -63,15 +63,16 @@ jobs:
           CMA_KEY_PASSWORD: ${{ secrets.CMA_KEY_PASSWORD }}
         run: gradle :app:assembleRelease --no-daemon --stacktrace
 
-      # Gradle always names its output "app-release.apk" no matter what the
-      # app is called. This step renames it to something that actually
-      # tells you, looking in your Downloads folder in six months, which
-      # build this is — matching the car-maintenance-vX.Y convention.
+      # Gradle names its output app-release.apk when the signing secrets
+      # (below) are present, or app-release-unsigned.apk when they are
+      # not — either way, this step renames whichever one was produced to
+      # something that actually tells you, looking in your Downloads
+      # folder in six months, which build this is.
       - name: Rename APK to include its version
         run: |
           mkdir -p dist
-          mv app/build/outputs/apk/release/app-release.apk \
-             "dist/car-maintenance-v${{ steps.appver.outputs.name }}.apk"
+          SRC=$(ls app/build/outputs/apk/release/*.apk | head -n1)
+          mv "$SRC" "dist/car-maintenance-v${{ steps.appver.outputs.name }}.apk"
           ls -la dist
 
       - name: Upload APK as a workflow artifact

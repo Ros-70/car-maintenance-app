@@ -1,0 +1,89 @@
+name: Build Car Maintenance APK
+
+# Runs automatically on every push to main, and can also be started by hand
+# from the Actions tab ("Run workflow" button) without pushing anything.
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17 (required by the Android build tools)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up the Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      # The release signing key never lives in this repository. It is
+      # stored as four encrypted "secrets" on GitHub (Settings > Secrets
+      # and variables > Actions on the repo), and only decrypted into this
+      # temporary runner for the few minutes the build takes, then thrown
+      # away. See HANDOVER.md for exactly what to paste in and why.
+      - name: Decode the release signing key
+        if: ${{ env.HAS_SIGNING == 'true' }}
+        env:
+          HAS_SIGNING: ${{ secrets.CMA_KEYSTORE_BASE64 != '' }}
+        run: |
+          echo "${{ secrets.CMA_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
+      - name: Read the app version
+        id: appver
+        run: |
+          NAME=$(grep '^VERSION_NAME=' version.properties | cut -d'=' -f2)
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Build signed release APK
+        env:
+          CMA_KEYSTORE_PATH: ${{ env.KEYSTORE_PATH }}
+          CMA_KEYSTORE_PASSWORD: ${{ secrets.CMA_KEYSTORE_PASSWORD }}
+          CMA_KEY_ALIAS: ${{ secrets.CMA_KEY_ALIAS }}
+          CMA_KEY_PASSWORD: ${{ secrets.CMA_KEY_PASSWORD }}
+        run: gradle :app:assembleRelease --no-daemon --stacktrace
+
+      # Gradle always names its output "app-release.apk" no matter what the
+      # app is called. This step renames it to something that actually
+      # tells you, looking in your Downloads folder in six months, which
+      # build this is — matching the car-maintenance-vX.Y convention.
+      - name: Rename APK to include its version
+        run: |
+          mkdir -p dist
+          mv app/build/outputs/apk/release/app-release.apk \
+             "dist/car-maintenance-v${{ steps.appver.outputs.name }}.apk"
+          ls -la dist
+
+      - name: Upload APK as a workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: car-maintenance-v${{ steps.appver.outputs.name }}
+          path: dist/*.apk
+
+      # Also attach the APK to a proper GitHub Release. Unlike the workflow
+      # artifact above (which needs a GitHub sign-in to fetch from a
+      # phone), a Release's attached file is just a normal direct-download
+      # link that opens straight in the phone's browser / downloads app.
+      - name: Create (or update) a GitHub Release with the APK attached
+        if: ${{ env.HAS_SIGNING == 'true' }}
+        env:
+          HAS_SIGNING: ${{ secrets.CMA_KEYSTORE_BASE64 != '' }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v${{ steps.appver.outputs.name }}"
+          gh release delete "$TAG" --yes --cleanup-tag || true
+          gh release create "$TAG" "dist/car-maintenance-v${{ steps.appver.outputs.name }}.apk" \
+            --title "Car Maintenance v${{ steps.appver.outputs.name }}" \
+            --notes "Signed release APK, built automatically by GitHub Actions from commit ${{ github.sha }}."

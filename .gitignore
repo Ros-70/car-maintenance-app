@@ -1,0 +1,19 @@
+# Build output
+/app/build/
+/build/
+*.apk
+*.aab
+
+# Local Gradle caches / config that should never be shared or committed
+.gradle/
+local.properties
+
+# The signing keystore must NEVER be committed, even by accident — it is
+# handed to you separately and lives only as a GitHub Actions secret.
+*.jks
+*.keystore
+
+# Editor / OS noise
+.idea/
+*.iml
+.DS_Store

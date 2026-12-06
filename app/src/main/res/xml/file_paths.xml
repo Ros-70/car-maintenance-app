@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Tells Android which of this app's own private folders it is allowed to
+    hand out a temporary, safe link (a "content:// URI") to. This is only
+    used for one thing: when you tap "Camera" to photograph a receipt or
+    document, the Camera app needs a place to write that photo to, and this
+    is the folder it writes into before the photo is handed back to the app.
+-->
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <cache-path name="camera_photos" path="camera/" />
+</paths>

@@ -1,0 +1,1612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Car Maintenance App</title>
+<style>
+  :root{
+    --bg:#0f1115; --card:#171a21; --card2:#1d2129; --line:#2a2f3a;
+    --text:#e8eaed; --muted:#9aa3af;
+    --accent:#8fb8e8; --accentText:#0d1117; --accentSoft:rgba(143,184,232,.16);
+    --good:#86d7a2; --warn:#f0cf8a; --bad:#eb9d9d;
+    --radius:14px;
+    --navH:62px;
+  }
+  html{font-size:16px;}
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    padding-bottom:calc(var(--navH) + 64px + env(safe-area-inset-bottom));
+    min-height:100%;
+    -webkit-text-size-adjust:100%;
+  }
+  header{
+    position:sticky; top:0; z-index:20; background:var(--bg);
+    padding:calc(12px + env(safe-area-inset-top)) 16px 10px; border-bottom:1px solid var(--line);
+    display:flex; justify-content:space-between; align-items:flex-start; gap:10px;
+  }
+  header h1{margin:0; font-size:1.0625rem; font-weight:700;}
+  header .sub{font-size:0.6875rem; color:var(--muted); margin-top:2px;}
+  .wrap{padding:14px 14px 10px;}
+  .bottom-spacer{height:56px;}
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+    padding:14px; margin-bottom:12px;
+  }
+  .card h2{margin:0 0 10px; font-size:0.75rem; letter-spacing:.4px; color:var(--accent); text-transform:uppercase; font-weight:800;}
+  .row{display:flex; justify-content:space-between; align-items:center; gap:10px;}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .stat{background:var(--card2); border-radius:12px; padding:12px; text-align:center;}
+  .stat .num{font-size:1.1875rem; font-weight:800; line-height:1.25;}
+  .stat .lbl{font-size:0.6875rem; color:var(--muted); margin-top:3px;}
+  .pill{display:inline-flex; align-items:center; gap:4px; font-size:0.6875rem; font-weight:700;
+    padding:3px 9px; border-radius:999px; white-space:nowrap; flex:none;}
+  .pill.good{background:rgba(134,215,162,.16); color:var(--good);}
+  .pill.warn{background:rgba(240,207,138,.18); color:var(--warn);}
+  .pill.bad{background:rgba(235,157,157,.18); color:var(--bad);}
+  .pill.neutral{background:rgba(154,163,175,.16); color:var(--muted);}
+  .pill.acc{background:var(--accentSoft); color:var(--accent);}
+  .list-item{border-bottom:1px solid var(--line); padding:11px 0; display:flex; justify-content:space-between; gap:10px; align-items:flex-start;}
+  .list-item:last-child{border-bottom:none;}
+  .list-item .title{font-weight:600; font-size:0.875rem;}
+  .list-item .meta{font-size:0.75rem; color:var(--muted); margin-top:3px; line-height:1.45;}
+  .tap{cursor:pointer;}
+  .btn{background:var(--accent); color:var(--accentText); border:none; border-radius:10px; padding:11px 14px;
+    font-size:0.875rem; font-weight:700; cursor:pointer; font-family:inherit;}
+  .btn.secondary{background:var(--card2); color:var(--text); border:1px solid var(--line);}
+  .btn.danger{background:rgba(235,157,157,.15); color:var(--bad); border:1px solid rgba(235,157,157,.35);}
+  .btn.block{width:100%;}
+  .btn.small{padding:7px 11px; font-size:0.75rem; border-radius:8px;}
+  .fab{position:fixed; right:16px; bottom:calc(var(--navH) + 16px + env(safe-area-inset-bottom));
+    width:54px; height:54px; border-radius:50%; background:var(--accent); color:var(--accentText);
+    font-size:1.625rem; border:none; box-shadow:0 6px 18px rgba(0,0,0,.35); z-index:25; cursor:pointer; line-height:1;}
+  nav.tabbar{position:fixed; bottom:0; left:0; right:0; z-index:30; background:var(--card);
+    border-top:1px solid var(--line); display:flex; justify-content:space-around;
+    padding:6px 0 calc(6px + env(safe-area-inset-bottom)); height:calc(var(--navH) + env(safe-area-inset-bottom));}
+  nav.tabbar button{background:none; border:none; color:var(--muted); font-size:0.5625rem; display:flex;
+    flex-direction:column; align-items:center; gap:3px; padding:3px 1px; flex:1; cursor:pointer; font-family:inherit; overflow:hidden;}
+  nav.tabbar button .ic{font-size:1.125rem; line-height:1;}
+  nav.tabbar button.active{color:var(--accent);}
+  section.tab{display:none;}
+  section.tab.active{display:block;}
+  input,select,textarea{width:100%; background:var(--card2); border:1px solid var(--line); color:var(--text);
+    border-radius:10px; padding:11px 12px; font-size:0.875rem; margin-bottom:10px; font-family:inherit;}
+  input[type=range]{padding:0; background:none; border:none;}
+  input[type=checkbox]{width:auto; margin:0;}
+  label{font-size:0.75rem; color:var(--muted); display:block; margin:2px 0 4px;}
+  .modal-bg{position:fixed; inset:0; background:rgba(0,0,0,.62); z-index:50; display:none;
+    align-items:flex-end; justify-content:center;}
+  .modal-bg.open{display:flex;}
+  .modal{background:var(--card); width:100%; max-width:540px; border-radius:18px 18px 0 0;
+    padding:16px 16px calc(20px + env(safe-area-inset-bottom)); max-height:88vh; overflow-y:auto;}
+  .modal h3{margin:0 0 12px; font-size:1rem;}
+  .close-x{float:right; background:none; border:none; color:var(--muted); font-size:1.25rem; cursor:pointer; padding:0 0 8px 8px;}
+  .thumb-row{display:flex; gap:8px; flex-wrap:wrap; margin:6px 0 10px;}
+  .thumb{width:58px; height:58px; border-radius:8px; object-fit:cover; border:1px solid var(--line);}
+  .section-title{font-size:0.6875rem; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; margin:16px 0 6px; font-weight:700;}
+  .empty{color:var(--muted); font-size:0.8125rem; text-align:center; padding:18px 6px; line-height:1.5;}
+  .chip-row{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;}
+  .chip{background:var(--card2); border:1px solid var(--line); border-radius:999px; padding:6px 12px;
+    font-size:0.75rem; color:var(--muted); cursor:pointer;}
+  .chip.active{background:var(--accent); color:var(--accentText); border-color:var(--accent); font-weight:700;}
+  .chk{display:flex; align-items:flex-start; gap:11px; padding:11px 0; border-bottom:1px solid var(--line);}
+  .chk:last-child{border-bottom:none;}
+  .chk input[type=checkbox]{width:21px; height:21px; margin:1px 0 0; flex:none;}
+  .chk .t{flex:1; font-size:0.8125rem; line-height:1.4;}
+  .chk .t .sub{font-size:0.6875rem; color:var(--muted); margin-top:3px; line-height:1.45;}
+  .chk .gear{background:none; border:none; color:var(--muted); font-size:0.875rem; cursor:pointer; padding:0 2px;}
+  .bar{height:6px; border-radius:4px; background:var(--card2); overflow:hidden; margin-top:6px;}
+  .bar>div{height:100%; background:var(--accent);}
+  select{-webkit-appearance:none; appearance:none;
+    background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+    background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%; background-size:5px 5px,5px 5px; background-repeat:no-repeat;}
+  .small-link{font-size:0.75rem; color:var(--accent); background:none; border:none; cursor:pointer; padding:4px 0; font-family:inherit; text-align:left;}
+  .footer-note{font-size:0.6875rem; color:var(--muted); text-align:center; padding:14px 6px 4px; line-height:1.5;}
+  .swatches{display:flex; gap:9px; flex-wrap:wrap; margin-bottom:6px;}
+  .sw{width:40px; height:40px; border-radius:50%; border:2px solid transparent; cursor:pointer;}
+  .sw.active{border-color:var(--text);}
+  .seg{display:flex; gap:6px; margin-bottom:12px;}
+  .seg button{flex:1; background:var(--card2); border:1px solid var(--line); color:var(--muted);
+    padding:9px 4px; border-radius:10px; font-size:0.75rem; cursor:pointer; font-family:inherit; font-weight:600;}
+  .seg button.active{background:var(--accent); color:var(--accentText); border-color:var(--accent);}
+  /* ---------- document screen ---------- */
+  .docview{padding:14px 16px 10px; font-size:0.875rem; line-height:1.62;}
+  .docview h2{font-size:1.0625rem; margin:22px 0 8px; color:var(--accent);}
+  .docview h2:first-of-type{margin-top:8px;}
+  .docview h3{font-size:0.8125rem; margin:16px 0 6px; text-transform:uppercase; letter-spacing:.4px; color:var(--muted);}
+  .docview p{margin:0 0 11px;}
+  .docview ul,.docview ol{margin:0 0 12px; padding-left:20px;}
+  .docview li{margin-bottom:7px;}
+  .docview strong{color:var(--text);}
+  .docview table{width:100%; border-collapse:collapse; margin:4px 0 14px; font-size:0.75rem;}
+  .docview th,.docview td{border:1px solid var(--line); padding:7px 8px; text-align:left; vertical-align:top;}
+  .docview th{background:var(--card2); font-weight:700;}
+  .docview .lead{color:var(--muted); font-size:0.8125rem; margin-bottom:14px;}
+  .backbar{position:sticky; top:0; z-index:15; background:var(--bg); border-bottom:1px solid var(--line);
+    padding:calc(10px + env(safe-area-inset-top)) 14px 10px; display:flex; align-items:center; gap:10px;}
+  .backbar button{background:none; border:none; color:var(--accent); font-size:0.875rem; font-weight:700; cursor:pointer; font-family:inherit; padding:0;}
+  .toc a{display:block; padding:8px 0; border-bottom:1px solid var(--line); color:var(--text); text-decoration:none; font-size:0.8125rem;}
+  .toc a:last-child{border-bottom:none;}
+  /* ---------- print ---------- */
+  #printArea{display:none;}
+  @media print{
+    header,nav.tabbar,.fab,.modal-bg,section.tab,.backbar{display:none !important;}
+    body{background:#fff !important; color:#000 !important; padding:0 !important;}
+    #printArea{display:block !important; padding:0 10px;}
+    #printArea h1{font-size:18pt; margin:0 0 4pt;}
+    #printArea h2{font-size:12pt; margin:14pt 0 5pt; border-bottom:1px solid #999; padding-bottom:3pt; page-break-after:avoid;}
+    #printArea table{width:100%; border-collapse:collapse; font-size:8.5pt; margin-bottom:10pt;}
+    #printArea th,#printArea td{border:1px solid #999; padding:4pt 5pt; text-align:left;}
+    #printArea th{background:#eee;}
+    #printArea thead{display:table-header-group;}
+    #printArea tr{page-break-inside:avoid;}
+    #printArea .pmeta{font-size:8pt; color:#555; margin-bottom:10pt;}
+    #printArea .psec{page-break-inside:auto;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🚗 Car Maintenance</h1>
+    <div class="sub" id="headerSub">v2.0 · Offline</div>
+  </div>
+</header>
+
+<!-- ===================== HOME ===================== -->
+<section class="tab active" id="tab-home">
+  <div class="wrap">
+    <div class="grid2">
+      <div class="stat"><div class="num" id="homeNextServiceNum">–</div><div class="lbl">Next service due</div></div>
+      <div class="stat"><div class="num" id="homeDocNum">–</div><div class="lbl">Docs expiring soon</div></div>
+      <div class="stat"><div class="num" id="homeWashNum">–</div><div class="lbl">Days since last wash</div></div>
+      <div class="stat"><div class="num" id="homeMonthSpend">–</div><div class="lbl">This month's spend</div></div>
+    </div>
+
+    <div class="card" style="margin-top:12px;">
+      <h2>Coming up</h2>
+      <div id="homeUpcoming"></div>
+    </div>
+
+    <div class="card">
+      <h2>Due today</h2>
+      <div id="homeChecklist"></div>
+    </div>
+
+    <div class="card">
+      <h2>Alerts</h2>
+      <div id="homeAlerts"></div>
+    </div>
+
+    <div class="card">
+      <h2>Running costs</h2>
+      <div class="grid2">
+        <div class="stat"><div class="num" id="homeMileageVal">–</div><div class="lbl">Last mileage (km/l)</div></div>
+        <div class="stat"><div class="num" id="homeCostKm">–</div><div class="lbl">All-in cost / km</div></div>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <span class="meta" style="font-size:0.75rem; color:var(--muted);">Odometer</span>
+        <strong id="homeOdoVal" style="font-size:0.875rem;">–</strong>
+      </div>
+    </div>
+    <div class="bottom-spacer"></div>
+  </div>
+</section>
+
+<!-- ===================== MAINTENANCE / SERVICE ===================== -->
+<section class="tab" id="tab-service">
+  <div class="wrap">
+    <div class="card">
+      <h2>Tracked items — due status</h2>
+      <div id="serviceDueList"></div>
+      <button class="btn secondary block small" style="margin-top:12px;" onclick="openServiceItemModal()">+ Add maintenance item</button>
+      <div class="footer-note" style="padding-bottom:0;">Tap any item to edit its interval — set your manufacturer's specified periods here.</div>
+    </div>
+    <div class="section-title">Service history</div>
+    <div class="card"><div id="serviceHistoryList"></div></div>
+    <div class="bottom-spacer"></div>
+  </div>
+  <button class="fab" onclick="openServiceLogModal()" title="Log a service">+</button>
+</section>
+
+<!-- ===================== DOCUMENTS ===================== -->
+<section class="tab" id="tab-docs">
+  <div class="wrap">
+    <div class="card">
+      <h2>Documents</h2>
+      <div id="docsList"></div>
+    </div>
+    <div class="bottom-spacer"></div>
+  </div>
+  <button class="fab" onclick="openDocModal()">+</button>
+</section>
+
+<!-- ===================== FUEL ===================== -->
+<section class="tab" id="tab-fuel">
+  <div class="wrap">
+    <div class="card">
+      <h2>Mileage & cost per km</h2>
+      <div id="fuelStats" class="grid2"></div>
+      <canvas id="fuelChart" height="130" style="width:100%; margin-top:12px;"></canvas>
+      <div class="footer-note" style="padding-bottom:0;" id="fuelChartNote"></div>
+    </div>
+    <div class="section-title">Fill-up log</div>
+    <div class="card"><div id="fuelList"></div></div>
+    <div class="bottom-spacer"></div>
+  </div>
+  <button class="fab" onclick="openFuelModal()">+</button>
+</section>
+
+<!-- ===================== EXPENSES ===================== -->
+<section class="tab" id="tab-expense">
+  <div class="wrap">
+    <div class="card">
+      <h2>Spend by category (this month)</h2>
+      <div id="expenseByCat"></div>
+    </div>
+    <div class="chip-row" id="expenseFilterChips"></div>
+    <div class="section-title">All expenses</div>
+    <div class="card"><div id="expenseList"></div></div>
+    <div class="bottom-spacer"></div>
+  </div>
+  <button class="fab" onclick="openExpenseModal()">+</button>
+</section>
+
+<!-- ===================== CARE ===================== -->
+<section class="tab" id="tab-care">
+  <div class="wrap">
+    <div class="card tap" onclick="showTab('doc')" style="display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <div style="font-weight:700; font-size:0.875rem;">📘 Full care schedule document</div>
+        <div style="font-size:0.75rem; color:var(--muted); margin-top:3px;">Black Aegis PPF + Marvel Coating · Kolkata daily driver</div>
+      </div>
+      <span class="pill acc">Read →</span>
+    </div>
+
+    <div class="card">
+      <h2>Daily</h2>
+      <div id="careDaily"></div>
+    </div>
+    <div class="card">
+      <h2>Weekly</h2>
+      <div id="careWeekly"></div>
+    </div>
+    <div class="card">
+      <h2>Periodic</h2>
+      <div id="carePeriodic"></div>
+    </div>
+    <div class="card">
+      <h2 id="careSeasonTitle">Seasonal</h2>
+      <div id="careSeasonal"></div>
+    </div>
+    <div class="card">
+      <h2>Scheduled dates</h2>
+      <div id="careDated"></div>
+      <button class="btn secondary block small" style="margin-top:12px;" onclick="openCareTaskModal()">+ Add care task</button>
+    </div>
+    <div class="footer-note">Tap ⚙ on any task to set a weekday, a specific date, an interval, and its own reminder lead time.</div>
+    <div class="bottom-spacer"></div>
+  </div>
+</section>
+
+<!-- ===================== SETTINGS ===================== -->
+<section class="tab" id="tab-settings">
+  <div class="wrap">
+    <div class="card">
+      <h2>Appearance — mode</h2>
+      <div class="seg" id="modeSeg"></div>
+      <h2 style="margin-top:14px;">Colour</h2>
+      <div class="swatches" id="accentSwatches"></div>
+      <div class="footer-note" style="padding:4px 0 0; text-align:left;" id="accentName"></div>
+      <h2 style="margin-top:16px;">Text size</h2>
+      <input type="range" id="fontRange" min="85" max="140" step="5">
+      <div class="row">
+        <span style="font-size:0.75rem; color:var(--muted);">A</span>
+        <span id="fontPct" style="font-size:0.8125rem; font-weight:700;"></span>
+        <span style="font-size:1.125rem; color:var(--muted);">A</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Reminders</h2>
+      <label>Care task reminder — days ahead on Home screen</label>
+      <input type="number" id="setReminderDays" min="0" max="60">
+      <label>Document expiry reminder — days ahead</label>
+      <input type="number" id="setDocReminderDays" min="1" max="180">
+      <button class="btn block small" onclick="saveReminderSettings()">Save reminder settings</button>
+    </div>
+
+    <div class="card">
+      <h2>Spend categories</h2>
+      <div id="catManageList"></div>
+      <div class="row" style="gap:8px; margin-top:10px;">
+        <input id="newCatName" placeholder="New category name" style="margin:0;">
+        <button class="btn small" style="flex:none;" onclick="addCategory()">Add</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Print</h2>
+      <label>Choose what to print</label>
+      <div id="printChooser"></div>
+      <button class="btn block" style="margin-top:10px;" onclick="doPrint()">🖨 Print selected</button>
+      <div class="footer-note" style="padding-bottom:0; text-align:left;">Choose "Save as PDF" in the print screen instead of a printer to save a PDF copy.</div>
+    </div>
+
+    <div class="card">
+      <h2>Backup & restore</h2>
+      <button class="btn block secondary" onclick="backupData()">⬇ Backup — save data file</button>
+      <label style="margin-top:12px;">Restore from a backup file</label>
+      <input type="file" id="restoreInput" accept=".json,application/json">
+      <div class="footer-note" style="padding-bottom:0; text-align:left;">Restoring replaces all current data in the app.</div>
+    </div>
+
+    <div class="card">
+      <h2>About this app</h2>
+      <div style="font-size:0.8125rem; line-height:1.6; color:var(--text);">
+        <p style="margin:0 0 10px;"><strong>Car Maintenance App v2.0</strong></p>
+        <p style="margin:0 0 10px; color:var(--muted);">A fully offline, single-file maintenance log for one car. It tracks mechanical
+        service intervals, document expiries, fuel and mileage, running costs, and the detailing care schedule for a
+        black-painted car with full Aegis PPF finished with Marvel Coating, driven daily in Kolkata.</p>
+        <p style="margin:0 0 10px; color:var(--muted);">Everything is stored locally on this device. There are no
+        accounts, no servers and no network calls — the app works with the phone in flight mode. Because the data lives in the
+        app's own storage, uninstalling the app or clearing its storage from Android Settings will erase it: take a backup from this screen periodically.</p>
+        <p style="margin:0 0 6px; color:var(--muted);"><strong>Version history</strong></p>
+        <ul style="margin:0 0 10px; padding-left:18px; color:var(--muted);">
+          <li>v2.0 — Settings (theme, colour, text size), full care document screen, editable service intervals, custom maintenance
+          items and spend categories, cost per km, weekday/date scheduling with advance reminders, backup &amp; restore, print,
+          bottom-navigation clipping fixed.</li>
+          <li>v1.0 — First build: dashboard, service schedule, documents, fuel log, expenses, care checklist.</li>
+        </ul>
+      </div>
+      <div class="danger-zone" style="border:1px solid rgba(235,157,157,.3); border-radius:12px; padding:12px; margin-top:14px;">
+        <div style="font-size:0.8125rem; font-weight:700; margin-bottom:4px;">Reset to defaults</div>
+        <div style="font-size:0.75rem; color:var(--muted); margin-bottom:10px;">Clears all logged data and restores the default
+        service intervals, categories, care tasks and appearance. Take a backup first.</div>
+        <button class="btn danger block small" onclick="resetDefaults()">Reset everything</button>
+      </div>
+    </div>
+    <div class="bottom-spacer"></div>
+  </div>
+</section>
+
+<!-- ===================== CARE DOCUMENT SCREEN ===================== -->
+<section class="tab" id="tab-doc">
+  <div class="backbar">
+    <button onclick="showTab('care')">‹ Back to Care</button>
+  </div>
+  <div class="docview">
+    <h1 style="font-size:1.25rem; margin:4px 0 6px;">Car Maintenance Schedule</h1>
+    <div class="lead">Black paint · full Aegis PPF · Marvel Coating · UV film on glass · Kolkata, driven daily</div>
+
+    <div class="card toc" style="padding:12px 14px;">
+      <a href="#d1">Why this schedule is built this way</a>
+      <a href="#d2">Daily / after-each-drive quick care</a>
+      <a href="#d3">Weekly wash — full process</a>
+      <a href="#d4">Every 2–3 months — SiO2 booster</a>
+      <a href="#d5">Window &amp; glass UV film care</a>
+      <a href="#d6">Monsoon (June–September)</a>
+      <a href="#d7">Summer (March–May)</a>
+      <a href="#d8">Winter / dry season (November–February)</a>
+      <a href="#d9">Products reference — use / avoid</a>
+      <a href="#d10">Professional inspection schedule</a>
+      <a href="#d11">Quick master calendar</a>
+    </div>
+
+    <h2 id="d1">Why this schedule is built this way</h2>
+    <p>Four variables set the frequency and products below, and all four push in the same direction: wash more often, with
+    gentler products, than a generic schedule would suggest.</p>
+    <p><strong>Kolkata's climate is unusually hard on exterior finishes.</strong> The city sits near the Bay of Bengal under the
+    Tropic of Cancer, so the car faces intense heat, sticky humidity, torrential monsoon rain and heavy air pollution together
+    rather than one at a time. Air pollution contributes to acidic rain, which corrodes paint on contact if left to dry, causing
+    etching and long-term damage. The monsoon (June–September) supplies the bulk of Kolkata's roughly 1,711 mm average annual
+    rainfall, and summer temperatures reach about 37 °C, feeling hotter under the humidity.</p>
+    <p><strong>Black paint hides nothing.</strong> Swirl marks, water spots and dust film show far more on black than on lighter
+    colours, so technique — straight-line wiping, no circular rubbing, correct microfiber — matters more here than the product
+    itself.</p>
+    <p><strong>PPF and the Marvel ceramic topcoat need upkeep, not none.</strong> A coated car is not a self-cleaning car: the
+    frequency of washing determines how long the sacrificial ceramic layer survives, and bird droppings, tree sap and water
+    spotting still need prompt removal. For a daily-driven, PPF-wrapped, ceramic-coated vehicle the detailing-industry consensus
+    is a wash every one to two weeks at minimum, tightened to weekly in Kolkata's heavier-contamination climate.</p>
+    <p><strong>The glass UV film is the most chemically fragile layer on the car.</strong> It is cleaned differently from
+    everything else: ammonia is the one thing that must never touch it.</p>
+
+    <h2 id="d2">Daily / after-each-drive quick care</h2>
+    <ul>
+      <li><strong>Dusting before driving, not after:</strong> use a clean, dedicated microfiber duster or a flexible car duster on
+      dry panels only. Never dry-wipe a dusty black panel with a regular cloth — grit dragged across the Marvel coating causes
+      fine swirl marks that show badly on black.</li>
+      <li><strong>Bird droppings, tree sap, insect splatter — same-day removal, ideally within 1–2 hours.</strong> These are
+      acidic and etch into a coating if left to dry. Spray a ceramic-safe quick detailer, or even plain water, to soften the
+      residue, then lift it with a clean microfiber — never scrape or rub dry.</li>
+      <li><strong>Park covered when possible.</strong> A shaded or covered spot reduces UV load on the black paint and PPF and
+      cuts down pollen, soot and bird-dropping exposure.</li>
+      <li><strong>Keep a quick-detail spray and two microfiber towels in the boot</strong> for exactly this kind of spot response
+      between washes.</li>
+    </ul>
+
+    <h2 id="d3">Weekly wash — full process</h2>
+    <p><strong>Frequency:</strong> weekly, non-negotiable for a daily-driven car in Kolkata. Two weeks is the general floor for
+    daily-driven ceramic-coated vehicles and for PPF surfaces; Kolkata's acidic rain, dust and traffic film pull that in to
+    weekly.</p>
+    <p><strong>When:</strong> early morning or evening, in shade. Never wash a ceramic-coated vehicle in direct sunlight or on a
+    surface that is warm to the touch — shampoo drying too fast on hot black paint causes streaking and water spotting.</p>
+    <ol>
+      <li><strong>Pre-rinse</strong> the full car with a hose or pressure washer to knock off loose grit before anything touches
+      the surface. This single step prevents most swirl marks on black.</li>
+      <li><strong>Snow foam / pre-wash soak</strong> — optional, but useful in the dustier months; it lets chemicals lift grime
+      before a mitt ever touches paint.</li>
+      <li><strong>Two-bucket wash:</strong> one bucket of diluted pH-neutral shampoo (3M Car Wash Shampoo is fine), one bucket of
+      plain rinse water, both with grit guards. Wash top-down in straight lines only — never circular — and rinse the mitt in the
+      rinse bucket after every panel.</li>
+      <li><strong>Wheels and lower panels last,</strong> with a separate mitt, never the one used on paint and PPF.</li>
+      <li><strong>Rinse fully,</strong> with a wide fan nozzle rather than a tight jet directly at PPF edges.</li>
+      <li><strong>Dry immediately</strong> with a large clean microfiber drying towel or a silicone blade, blotting rather than
+      dragging. A touchless method such as an air blower reduces the risk of marring and is worth it on a black car. Do not let
+      water evaporate on its own — Kolkata's mineral-heavy water spots fast.</li>
+      <li><strong>Spot-check PPF edges</strong> — bumper corners, mirror caps, door handles — for lifting, bubbling or yellowing.</li>
+    </ol>
+
+    <h2 id="d4">Every 2–3 months — SiO2 booster</h2>
+    <p>The Marvel coating is the durable base layer; a SiO2 spray sealant such as Vonixx SiO2-PRO is a maintenance booster on top
+    of it, not a replacement. It is silica-based, usable as a maintenance product over ceramic-coated surfaces, and rated safe on
+    PPF, vinyl, plastics and metal.</p>
+    <p><strong>Frequency:</strong> every 2–3 months. Real-world durability in Kolkata's heat, humidity and wash frequency sits at
+    the lower end of the range manufacturers quote, so don't stretch the interval on marketing claims.</p>
+    <ol>
+      <li>Apply immediately after a full wash and dry — never over a dusty surface, which would seal contaminants in.</li>
+      <li>Work one panel at a time, in shade, on a cool surface.</li>
+      <li>Mist a fine, even layer onto the panel.</li>
+      <li>Spread with a clean microfiber applicator.</li>
+      <li>Switch to a second clean dry microfiber and buff to a clear, streak-free finish before it fully flashes off.</li>
+      <li>Repeat panel by panel; glass and wheels last, with separate towels.</li>
+    </ol>
+
+    <h2 id="d5">Window &amp; glass UV film care</h2>
+    <p><strong>The one absolute rule: never use ammonia-based glass cleaner.</strong> Ammonia breaks down film integrity over
+    time, causing fading, cracking and discoloration, and voids the film warranty. Most blue-coloured glass cleaners contain
+    ammonia — check the label every time rather than assuming by brand. Colin's ammonia-free variant, widely sold in India, is a
+    safe local option.</p>
+    <ul>
+      <li>Use an ammonia-free, film-safe glass cleaner, or mild liquid dish soap and water as a fallback.</li>
+      <li>Clean in shade, not under direct sun, or the cleaner flash-dries and streaks.</li>
+      <li>Soft microfiber cloths only — never razor blades, scrapers or abrasive compounds.</li>
+      <li>Clean weekly with the body wash, inside and outside; interior-side film degrades from inside residue too.</li>
+      <li>Don't scrub hard where the film meets the frame — that is where lifting starts.</li>
+    </ul>
+
+    <h2 id="d6">Monsoon (June–September)</h2>
+    <p>The highest-risk period for the finish. Heavy downpours and waterlogging combine with pollution to create acidic rain that
+    corrodes paint if left to dry, and evaporating rain or tap water leaves calcium and magnesium deposits that become hard water
+    stains quickly.</p>
+    <ul>
+      <li><strong>Rinse off rain residue the same day</strong> whenever the car sits parked after a downpour, even if a full wash
+      isn't due. Plain fresh water and a dry-off is enough to stop mineral spotting setting in.</li>
+      <li><strong>Keep the weekly wash non-negotiable</strong> — skipping a week here is where coatings lose beading fastest.</li>
+      <li><strong>Hose the undercarriage and wheel wells monthly</strong> to clear trapped mud and silt from waterlogged roads.</li>
+      <li><strong>Dry the door shuts, boot seal and sunroof drains</strong> after heavy rain — trapped humidity is a mould and
+      odour risk for the interior.</li>
+      <li><strong>Hold off on the SiO2 booster</strong> if rain is forecast within 24 hours; it needs a dry cure window.</li>
+      <li><strong>Treat hard water spots promptly</strong> rather than letting them accumulate — set-in mineral deposits need
+      PPF-safe spot removers, not a standard wash.</li>
+    </ul>
+
+    <h2 id="d7">Summer (March–May)</h2>
+    <p>Kolkata summers push temperatures to about 37 °C, and black absorbs far more solar load than any other colour, accelerating
+    UV stress on the PPF top-coat and raising surface temperature during washing.</p>
+    <ul>
+      <li><strong>Wash strictly in early morning or after sunset.</strong> Water flash-evaporating on hot paint is the main cause
+      of streaking and spotting in summer.</li>
+      <li><strong>Same-day removal of droppings and splatter is more urgent</strong> — heat accelerates the acidic reaction, so
+      marks can set within hours on a hot panel.</li>
+      <li><strong>Touch-test panel temperature</strong> with the back of your hand before applying any product, booster included.</li>
+      <li><strong>Treat tar spots with a dedicated tar remover,</strong> never by scrubbing.</li>
+      <li><strong>Park in shade during peak afternoon hours</strong> — it reduces cumulative UV load on both the coating and the
+      window film.</li>
+    </ul>
+
+    <h2 id="d8">Winter / dry season (November–February)</h2>
+    <p>Kolkata's pollution-heaviest stretch: cooler, stiller air traps vehicular and industrial particulate closer to the ground,
+    and regular smog drives surface fallout onto parked vehicles.</p>
+    <ul>
+      <li><strong>Dust accumulates faster now than in any other season</strong> — the daily dusting habit matters most here; a
+      black car left undusted two or three days shows a visible grey film.</li>
+      <li><strong>Morning dew and fog leave a film that dries into faint spotting</strong> — wipe it before the first drive with a
+      damp, not dry, microfiber.</li>
+      <li><strong>Good season for the SiO2 booster</strong> — drier weather gives a full, uninterrupted cure window.</li>
+      <li><strong>Good window for the six-monthly professional inspection,</strong> with no recent rain or dust confusing the read.</li>
+    </ul>
+
+    <h2 id="d9">Products reference — use / avoid</h2>
+    <h3>Use</h3>
+    <table>
+      <thead><tr><th>Product / tool</th><th>Use on</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td>3M Car Wash Shampoo (pH-neutral)</td><td>Weekly body wash</td><td>pH-neutral shampoo is safe on wax, sealants and ceramic coatings</td></tr>
+        <tr><td>Vonixx SiO2-PRO spray sealant</td><td>Every 2–3 months over the Marvel coating</td><td>Silica-based; reinforces the ceramic layer rather than sitting as an unrelated film; PPF-safe</td></tr>
+        <tr><td>Microfiber wash mitts — at least two</td><td>Every wash</td><td>One for paint, one for wheels; prevents brake-dust cross-contamination</td></tr>
+        <tr><td>Ammonia-free glass cleaner (e.g. Colin ammonia-free)</td><td>Glass with UV film, weekly</td><td>Ammonia degrades window film — fading, cracking, discoloration</td></tr>
+        <tr><td>Microfiber duster</td><td>Daily dusting</td><td>Removes dry grit without the contact pressure that swirls a coating</td></tr>
+        <tr><td>Ceramic-safe quick detailer (GYEON Q²M, XPEL, Autoglym, SONAX)</td><td>Spot cleaning between washes</td><td>Safe on coated paint, PPF, glass and trim</td></tr>
+        <tr><td>Clay bar / PPF-safe decontamination</td><td>At a professional visit only</td><td>Needed if fallout embeds despite regular washing; DIY misuse risks marring</td></tr>
+      </tbody>
+    </table>
+    <h3>Avoid or use with caution</h3>
+    <table>
+      <thead><tr><th>Product</th><th>Issue</th></tr></thead>
+      <tbody>
+        <tr><td>Wax-based spray sealants over the coating</td><td>Not harmful, but wax can clog the ceramic coating's pores and mute its hydrophobic performance; unnecessary when the Marvel coating already does this</td></tr>
+        <tr><td>Ammonia-based glass cleaner (most standard blue cleaners)</td><td>Breaks down window UV film; voids warranty</td></tr>
+        <tr><td>Acidic or alkaline shampoos (pH below 5 or above 9)</td><td>Strips or degrades the ceramic topcoat over time</td></tr>
+        <tr><td>Dry-wiping dusty panels with a non-microfiber cloth</td><td>Direct cause of swirl marks, highly visible on black</td></tr>
+        <tr><td>Circular rubbing while washing</td><td>Swirl marks — always wash in straight lines on black paint</td></tr>
+        <tr><td>Household detergents and dish soap on bodywork</td><td>Strip protection; dish soap is for glass fallback only, not paint</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="d10">Professional inspection schedule</h2>
+    <p><strong>Every six months,</strong> at the Aegis/CarzSpa studio or an equivalent detailer:</p>
+    <ul>
+      <li>PPF edge inspection at all seams — bumper corners, mirror caps, door handles, fuel flap — for lifting, yellowing or bubbling.</li>
+      <li>Marvel coating condition check — a water-beading and sheeting test to confirm the hydrophobic layer still performs, with a topcoat reapplication if it has degraded.</li>
+      <li>Hard-water stain assessment and professional removal, especially right after the monsoon.</li>
+      <li>Window UV film inspection for edge peeling or bubbling, particularly along the rear defroster lines where film lifts first.</li>
+    </ul>
+    <p><strong>Annually:</strong> a fuller service visit — full decontamination, PPF condition assessment, interior deep clean
+    (relevant given Kolkata humidity and monsoon moisture ingress), and a fresh Marvel topcoat if the six-month check shows
+    meaningful wear.</p>
+    <p>Aligning the six-month checks with <strong>just after the monsoon (September–October)</strong> and the
+    <strong>start of winter (November)</strong> works well: one catches monsoon damage early, the other sets the car up clean
+    before the dust-heavy months.</p>
+
+    <h2 id="d11">Quick master calendar</h2>
+    <table>
+      <thead><tr><th>Task</th><th>Frequency</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td>Dusting (dry microfiber)</td><td>Daily, before driving</td><td>Most important in winter, when fallout is heaviest</td></tr>
+        <tr><td>Spot removal — droppings, sap, bugs</td><td>Same day, within 1–2 hours</td><td>Faster still in summer heat</td></tr>
+        <tr><td>Full wash — two-bucket, shade, straight-line</td><td>Weekly</td><td>Never skip through monsoon</td></tr>
+        <tr><td>Glass and UV film clean</td><td>Weekly, with the wash</td><td>Ammonia-free cleaner only</td></tr>
+        <tr><td>Post-rain fresh-water rinse</td><td>Same day as any heavy rain</td><td>Monsoon-specific; prevents hard water spotting</td></tr>
+        <tr><td>Undercarriage and wheel-well rinse</td><td>Monthly</td><td>More critical June–September</td></tr>
+        <tr><td>SiO2 booster application</td><td>Every 2–3 months</td><td>Dry weather; avoid if rain is forecast within 24 hours</td></tr>
+        <tr><td>Professional inspection</td><td>Every 6 months</td><td>Target post-monsoon (Sep–Oct) and start of winter (Nov)</td></tr>
+        <tr><td>Full professional service / coating refresh</td><td>Annually</td><td>Include decontamination and interior deep clean</td></tr>
+      </tbody>
+    </table>
+
+    <div class="footer-note" style="text-align:left; padding-top:10px;">
+      Compiled for this vehicle from manufacturer and detailing-industry guidance on PPF and ceramic-coating maintenance, window-film
+      care sheets, and Kolkata climate data. Verify any product's own label before first use.
+    </div>
+    <div class="bottom-spacer"></div>
+  </div>
+</section>
+
+<nav class="tabbar">
+  <button data-tab="home" class="active"><span class="ic">🏠</span>Home</button>
+  <button data-tab="service"><span class="ic">🔧</span>Service</button>
+  <button data-tab="docs"><span class="ic">📄</span>Docs</button>
+  <button data-tab="fuel"><span class="ic">⛽</span>Fuel</button>
+  <button data-tab="expense"><span class="ic">💰</span>Spend</button>
+  <button data-tab="care"><span class="ic">✨</span>Care</button>
+  <button data-tab="settings"><span class="ic">⚙️</span>Settings</button>
+</nav>
+
+<div class="modal-bg" id="modalBg"><div class="modal" id="modalBody"></div></div>
+<div id="printArea"></div>
+
+<script>
+/* =========================================================================
+   CAR MAINTENANCE APP — v2.0
+   Fully offline, single-file. Data in localStorage only. No network calls.
+   ========================================================================= */
+const APP_VERSION = "2.0";
+const DB_KEY = "cma_data_v2";
+const OLD_KEY = "cma_data_v1";
+
+/* ---------------- defaults ---------------- */
+const DEFAULT_SERVICE_ITEMS = [
+  {item:"Engine oil & filter", intervalKm:10000, intervalMonths:12},
+  {item:"Air filter", intervalKm:15000, intervalMonths:12},
+  {item:"Cabin / AC filter", intervalKm:15000, intervalMonths:12},
+  {item:"Brake pads (front)", intervalKm:30000, intervalMonths:36},
+  {item:"Brake fluid", intervalKm:40000, intervalMonths:24},
+  {item:"Coolant", intervalKm:40000, intervalMonths:36},
+  {item:"Battery check", intervalKm:0, intervalMonths:12},
+  {item:"Tyre rotation", intervalKm:10000, intervalMonths:6},
+  {item:"Wheel alignment & balancing", intervalKm:10000, intervalMonths:6},
+  {item:"Timing belt / chain inspection", intervalKm:60000, intervalMonths:60}
+];
+const DEFAULT_CATEGORIES = ["Fuel","Service & repairs","Detailing & wash","Parts & accessories",
+  "Insurance/documents","Fines/challans","Parking & tolls","Other"];
+const DOC_TYPES = ["Insurance","PUC (pollution cert.)","Registration (RC)","Road tax","Warranty/AMC","Other"];
+
+/* care tasks: freq = {type:'daily'|'interval'|'weekday'|'date', days, weekday, date} */
+const DEFAULT_CARE_TASKS = [
+  {id:'dust',   group:'daily',    t:'Dust panels (dry microfiber) before driving', sub:'Most important in winter', freq:{type:'daily'}},
+  {id:'spot',   group:'daily',    t:'Check for bird droppings / sap / bugs — remove same day', sub:'Within 1–2 hours if present', freq:{type:'daily'}},
+  {id:'wash',   group:'weekly',   t:'Full two-bucket wash in shade, straight-line motion', sub:'Non-negotiable through monsoon', freq:{type:'weekday', weekday:0}},
+  {id:'glass',  group:'weekly',   t:'Clean glass / UV film with ammonia-free cleaner', sub:'Colin ammonia-free variant is fine', freq:{type:'weekday', weekday:0}},
+  {id:'sio2',   group:'periodic', t:'Apply SiO2 booster (Vonixx SiO2-PRO) over Marvel coating', sub:'Every 2–3 months, dry weather', freq:{type:'interval', days:75}},
+  {id:'undrc',  group:'periodic', t:'Rinse undercarriage and wheel wells', sub:'Monthly; critical in monsoon', freq:{type:'interval', days:30}},
+  {id:'inspect',group:'periodic', t:'Professional inspection — PPF edges, coating, UV film', sub:'Every 6 months', freq:{type:'interval', days:182}},
+  {id:'annual', group:'periodic', t:'Annual service — decontamination + interior deep clean', sub:'Once a year', freq:{type:'interval', days:365}},
+  {id:'mon1', group:'seasonal', season:'monsoon', t:'Rinse off rain residue same day after a downpour', freq:{type:'daily'}},
+  {id:'mon2', group:'seasonal', season:'monsoon', t:'Dry door shuts, boot seal and sunroof drains after heavy rain', freq:{type:'daily'}},
+  {id:'mon3', group:'seasonal', season:'monsoon', t:'Check for hard water spots and treat promptly', freq:{type:'interval', days:7}},
+  {id:'sum1', group:'seasonal', season:'summer', t:'Wash only in early morning or after sunset', freq:{type:'interval', days:7}},
+  {id:'sum2', group:'seasonal', season:'summer', t:'Touch-test panel before applying any product', freq:{type:'interval', days:7}},
+  {id:'sum3', group:'seasonal', season:'summer', t:'Park in shade during peak afternoon hours', freq:{type:'daily'}},
+  {id:'win1', group:'seasonal', season:'winter', t:'Wipe morning dew / fog film before first drive', freq:{type:'daily'}},
+  {id:'win2', group:'seasonal', season:'winter', t:'Use the dry weather window for the SiO2 booster', freq:{type:'interval', days:75}},
+  {id:'win3', group:'seasonal', season:'winter', t:'Book the six-month professional inspection', freq:{type:'interval', days:182}}
+];
+const DEFAULT_SETTINGS = {
+  mode:'dark', accent:'blue', fontScale:100,
+  reminderDays:3, docReminderDays:30,
+  categories: DEFAULT_CATEGORIES.slice(),
+  print:{home:true, service:true, docs:true, fuel:false, expenses:false, care:true, document:false}
+};
+
+/* ---------------- themes ---------------- */
+const ACCENTS = {
+  blue:    {name:'Pastel blue',     dark:'#8fb8e8', light:'#4a7fb5'},
+  mint:    {name:'Pastel mint',     dark:'#9ad9bd', light:'#3f8f6c'},
+  lavender:{name:'Pastel lavender', dark:'#b9a8e6', light:'#6a56b0'},
+  peach:   {name:'Pastel peach',    dark:'#f0b79a', light:'#b86a44'},
+  rose:    {name:'Pastel rose',     dark:'#eaa8bd', light:'#ab4f72'},
+  teal:    {name:'Pastel teal',     dark:'#8fd2d6', light:'#2f8086'},
+  sage:    {name:'Pastel sage',     dark:'#bfd29a', light:'#6a7f3f'},
+  sand:    {name:'Pastel sand',     dark:'#e2cb9a', light:'#8a6c2f'}
+};
+const MODES = {
+  dark:     {name:'Dark',      bg:'#0f1115', card:'#171a21', card2:'#1d2129', line:'#2a2f3a', text:'#e8eaed', muted:'#9aa3af', accentText:'#0d1117'},
+  light:    {name:'Light',     bg:'#f6f7f9', card:'#ffffff', card2:'#eef0f4', line:'#d9dde4', text:'#1b1f27', muted:'#6b7280', accentText:'#ffffff'},
+  greyscale:{name:'Greyscale', bg:'#141414', card:'#1e1e1e', card2:'#272727', line:'#3a3a3a', text:'#ededed', muted:'#9b9b9b', accentText:'#141414'}
+};
+function hexToRgba(hex,a){
+  const h = hex.replace('#','');
+  const r = parseInt(h.slice(0,2),16), g = parseInt(h.slice(2,4),16), b = parseInt(h.slice(4,6),16);
+  return 'rgba('+r+','+g+','+b+','+a+')';
+}
+function applyTheme(){
+  const s = DB.settings;
+  const m = MODES[s.mode] || MODES.dark;
+  const root = document.documentElement.style;
+  root.setProperty('--bg', m.bg);
+  root.setProperty('--card', m.card);
+  root.setProperty('--card2', m.card2);
+  root.setProperty('--line', m.line);
+  root.setProperty('--text', m.text);
+  root.setProperty('--muted', m.muted);
+  root.setProperty('--accentText', m.accentText);
+  let acc;
+  if(s.mode==='greyscale'){ acc = '#c8c8c8'; }
+  else { const a = ACCENTS[s.accent] || ACCENTS.blue; acc = (s.mode==='light') ? a.light : a.dark; }
+  root.setProperty('--accent', acc);
+  root.setProperty('--accentSoft', hexToRgba(acc, .16));
+  if(s.mode==='greyscale'){
+    root.setProperty('--good','#d0d0d0'); root.setProperty('--warn','#a8a8a8'); root.setProperty('--bad','#f0f0f0');
+  } else if(s.mode==='light'){
+    root.setProperty('--good','#2f7d52'); root.setProperty('--warn','#a3700d'); root.setProperty('--bad','#b03b3b');
+  } else {
+    root.setProperty('--good','#86d7a2'); root.setProperty('--warn','#f0cf8a'); root.setProperty('--bad','#eb9d9d');
+  }
+  root.setProperty('font-size', (16 * (s.fontScale/100)).toFixed(2) + 'px');
+  document.querySelector('meta[name=viewport]');
+}
+
+/* ---------------- storage ---------------- */
+function freshDB(){
+  return {
+    settings: JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
+    services: DEFAULT_SERVICE_ITEMS.map(s=>({id:uid(), item:s.item, intervalKm:s.intervalKm,
+      intervalMonths:s.intervalMonths, lastDoneKm:null, lastDoneDate:null})),
+    serviceLog: [], documents: [], fuel: [], expenses: [],
+    careTasks: JSON.parse(JSON.stringify(DEFAULT_CARE_TASKS)).map(t=>({...t, lastDone:null, reminderDays:null}))
+  };
+}
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+let DB;
+function loadDB(){
+  try{
+    const raw = localStorage.getItem(DB_KEY);
+    if(raw){
+      const d = JSON.parse(raw);
+      const base = freshDB();
+      d.settings = Object.assign({}, base.settings, d.settings||{});
+      d.settings.print = Object.assign({}, base.settings.print, d.settings.print||{});
+      if(!Array.isArray(d.settings.categories) || !d.settings.categories.length) d.settings.categories = DEFAULT_CATEGORIES.slice();
+      ['services','serviceLog','documents','fuel','expenses','careTasks'].forEach(k=>{ if(!Array.isArray(d[k])) d[k] = base[k]; });
+      /* make sure every default care task still exists (so new app versions add theirs) */
+      DEFAULT_CARE_TASKS.forEach(def=>{
+        if(!d.careTasks.some(t=>t.id===def.id)) d.careTasks.push({...JSON.parse(JSON.stringify(def)), lastDone:null, reminderDays:null});
+      });
+      return d;
+    }
+    /* migrate v1 if present */
+    const old = localStorage.getItem(OLD_KEY);
+    if(old){
+      const o = JSON.parse(old);
+      const d = freshDB();
+      if(Array.isArray(o.services) && o.services.length) d.services = o.services;
+      d.serviceLog = o.serviceLog || []; d.documents = o.documents || [];
+      d.fuel = o.fuel || []; d.expenses = o.expenses || [];
+      if(o.care){ d.careTasks.forEach(t=>{ if(o.care[t.id]) t.lastDone = o.care[t.id]; }); }
+      return d;
+    }
+  }catch(e){ console.warn('load failed', e); }
+  return freshDB();
+}
+function saveDB(){
+  try{ localStorage.setItem(DB_KEY, JSON.stringify(DB)); }
+  catch(e){ alert('Could not save — device storage may be full. Try removing some photos, or take a backup and reset.'); }
+}
+
+/* ---------------- small helpers ---------------- */
+function todayISO(){ const d=new Date(); return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); }
+function fmtDate(iso){ if(!iso) return '–'; const d=new Date(iso+'T00:00:00'); return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}); }
+function daysBetween(a,b){ return Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/86400000); }
+function addDaysISO(iso,n){ const d=new Date(iso+'T00:00:00'); d.setDate(d.getDate()+n); return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); }
+function inr(n){ return '₹' + Math.round(Number(n)||0).toLocaleString('en-IN'); }
+function inr2(n){ const v=Number(n)||0; return '₹' + v.toLocaleString('en-IN',{minimumFractionDigits:2, maximumFractionDigits:2}); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+const WEEKDAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+
+function fileToCompressedDataURL(file, maxDim, cb){
+  const reader = new FileReader();
+  reader.onload = function(e){
+    const img = new Image();
+    img.onload = function(){
+      let w=img.width, h=img.height;
+      if(w>h && w>maxDim){ h=Math.round(h*maxDim/w); w=maxDim; }
+      else if(h>maxDim){ w=Math.round(w*maxDim/h); h=maxDim; }
+      const c=document.createElement('canvas'); c.width=w; c.height=h;
+      c.getContext('2d').drawImage(img,0,0,w,h);
+      cb(c.toDataURL('image/jpeg',0.6));
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+function renderThumbs(id, arr, removable){
+  const el = document.getElementById(id); if(!el) return;
+  el.innerHTML = arr.map((d,i)=>`<span style="position:relative; display:inline-block;">
+    <img class="thumb" src="${d}">
+    ${removable?`<button onclick="removePhoto('${id}',${i})" style="position:absolute; top:-6px; right:-6px; background:var(--card2); color:var(--text); border:1px solid var(--line); border-radius:50%; width:20px; height:20px; font-size:0.625rem; cursor:pointer; padding:0;">✕</button>`:''}
+  </span>`).join('');
+}
+const PHOTO_BUCKETS = {svcThumbs:'_svcPhotos', docThumbs:'_docPhotos', expThumbs:'_expPhotos'};
+function removePhoto(containerId, idx){
+  const key = PHOTO_BUCKETS[containerId]; if(!key) return;
+  window[key].splice(idx,1); renderThumbs(containerId, window[key], true);
+}
+function attachPhotoInput(inputId, bucketKey, thumbId){
+  const inp = document.getElementById(inputId); if(!inp) return;
+  inp.addEventListener('change', e=>{
+    [...e.target.files].forEach(f=>fileToCompressedDataURL(f,900,data=>{
+      window[bucketKey].push(data); renderThumbs(thumbId, window[bucketKey], true);
+    }));
+    e.target.value='';
+  });
+}
+
+/* ---------------- navigation ---------------- */
+function showTab(name){
+  document.querySelectorAll('section.tab').forEach(s=>s.classList.remove('active'));
+  const sec = document.getElementById('tab-'+name);
+  if(sec) sec.classList.add('active');
+  document.querySelectorAll('nav.tabbar button').forEach(b=>b.classList.toggle('active', b.dataset.tab===name));
+  window.scrollTo(0,0);
+  renderAll();
+}
+document.querySelectorAll('nav.tabbar button').forEach(btn=>{
+  btn.addEventListener('click', ()=>showTab(btn.dataset.tab));
+});
+
+/* ---------------- modal ---------------- */
+function showModal(html){
+  document.getElementById('modalBody').innerHTML = html;
+  document.getElementById('modalBg').classList.add('open');
+}
+function closeModal(){ document.getElementById('modalBg').classList.remove('open'); }
+document.getElementById('modalBg').addEventListener('click', e=>{ if(e.target.id==='modalBg') closeModal(); });
+
+/* =========================================================================
+   MAINTENANCE / SERVICE
+   ========================================================================= */
+function currentOdometer(){
+  let max=null;
+  DB.fuel.forEach(f=>{ if(f.odometer!=null && (max===null||f.odometer>max)) max=f.odometer; });
+  DB.serviceLog.forEach(s=>{ if(s.odometer!=null && (max===null||s.odometer>max)) max=s.odometer; });
+  return max;
+}
+function serviceStatus(svc){
+  const odo = currentOdometer();
+  let dueByKm=null, dueByDate=null;
+  if(svc.intervalKm && svc.lastDoneKm!=null) dueByKm = svc.lastDoneKm + Number(svc.intervalKm);
+  if(svc.intervalMonths && svc.lastDoneDate){
+    const d = new Date(svc.lastDoneDate+'T00:00:00');
+    d.setMonth(d.getMonth()+Number(svc.intervalMonths));
+    dueByDate = new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  }
+  const kmLeft  = (dueByKm!=null && odo!=null) ? dueByKm-odo : null;
+  const daysLeft = dueByDate ? daysBetween(todayISO(), dueByDate) : null;
+  let status='neutral', label='Not set up yet', sortKey=1e9;
+  if(kmLeft!=null || daysLeft!=null){
+    const kmScore   = kmLeft!=null ? kmLeft : Infinity;
+    const dayScore  = daysLeft!=null ? daysLeft*33 : Infinity;   // ~33 km/day assumption for ranking only
+    const limiting  = Math.min(kmScore, dayScore);
+    sortKey = limiting;
+    if(limiting<=0) status='bad'; else if(limiting<=1000) status='warn'; else status='good';
+    const parts=[];
+    if(kmLeft!=null)   parts.push(kmLeft<=0 ? 'overdue '+Math.abs(kmLeft).toLocaleString('en-IN')+' km' : kmLeft.toLocaleString('en-IN')+' km left');
+    if(daysLeft!=null) parts.push(daysLeft<=0 ? 'overdue '+Math.abs(daysLeft)+' d' : daysLeft+' d left');
+    label = parts.join(' · ');
+  }
+  return {status,label,dueByKm,dueByDate,sortKey};
+}
+function openServiceItemModal(id){
+  const s = id ? DB.services.find(x=>x.id===id) : null;
+  showModal(`
+    <button class="close-x" onclick="closeModal()">✕</button>
+    <h3>${s?'Edit maintenance item':'Add maintenance item'}</h3>
+    <label>Item name</label><input id="siName" value="${s?esc(s.item):''}" placeholder="e.g. Spark plugs, Gearbox oil">
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+      <div><label>Interval — km</label><input id="siKm" type="number" min="0" value="${s&&s.intervalKm?s.intervalKm:''}" placeholder="0 = n/a"></div>
+      <div><label>Interval — months</label><input id="siMo" type="number" min="0" value="${s&&s.intervalMonths?s.intervalMonths:''}" placeholder="0 = n/a"></div>
+    </div>
+    <div class="footer-note" style="text-align:left; padding:0 0 10px;">Enter your car manufacturer's specified periods. Leave one blank if only the other applies.</div>
+    <label>Last done — date (optional)</label><input id="siDate" type="date" value="${s&&s.lastDoneDate?s.lastDoneDate:''}">
+    <label>Last done — odometer km (optional)</label><input id="siOdo" type="number" value="${s&&s.lastDoneKm!=null?s.lastDoneKm:''}">
+    <button class="btn block" onclick="saveServiceItem('${id||''}')">Save</button>
+    ${s?`<button class="btn danger block" style="margin-top:8px;" onclick="deleteServiceItem('${id}')">Delete item</button>`:''}
+  `);
+}
+function saveServiceItem(id){
+  const name = document.getElementById('siName').value.trim();
+  if(!name){ alert('Enter an item name'); return; }
+  const km = parseInt(document.getElementById('siKm').value)||0;
+  const mo = parseInt(document.getElementById('siMo').value)||0;
+  if(!km && !mo){ alert('Set at least one interval — km or months'); return; }
+  const date = document.getElementById('siDate').value || null;
+  const odoV = document.getElementById('siOdo').value;
+  const odo = odoV==='' ? null : parseInt(odoV);
+  if(id){
+    const s = DB.services.find(x=>x.id===id);
+    Object.assign(s, {item:name, intervalKm:km, intervalMonths:mo, lastDoneDate:date, lastDoneKm:odo});
+  } else {
+    DB.services.push({id:uid(), item:name, intervalKm:km, intervalMonths:mo, lastDoneDate:date, lastDoneKm:odo});
+  }
+  saveDB(); closeModal(); renderAll();
+}
+function deleteServiceItem(id){
+  if(!confirm('Delete this maintenance item? Its past service records are kept.')) return;
+  DB.services = DB.services.filter(s=>s.id!==id); saveDB(); closeModal(); renderAll();
+}
+function openServiceLogModal(){
+  if(DB.services.length===0){ openServiceItemModal(); return; }
+  showModal(`
+    <button class="close-x" onclick="closeModal()">✕</button>
+    <h3>Log a service</h3>
+    <label>Item</label>
+    <select id="svcItemSel">${DB.services.map(s=>`<option value="${s.id}">${esc(s.item)}</option>`).join('')}</select>
+    <label>Date done</label><input id="svcDate" type="date" value="${todayISO()}">
+    <label>Odometer reading (km)</label><input id="svcOdo" type="number" value="${currentOdometer()||''}">
+    <label>Cost (₹)</label><input id="svcCost" type="number" placeholder="0 if under warranty / free">
+    <label>Notes</label><textarea id="svcNotes" rows="2" placeholder="Workshop, part brand, observations…"></textarea>
+    <label>Photos — invoice, job card</label>
+    <input type="file" id="svcPhotoInput" accept="image/*" multiple>
+    <div class="thumb-row" id="svcThumbs"></div>
+    <button class="btn block" onclick="saveServiceLog()">Save</button>
+  `);
+  window._svcPhotos=[]; attachPhotoInput('svcPhotoInput','_svcPhotos','svcThumbs');
+}
+function saveServiceLog(){
+  const sel = document.getElementById('svcItemSel').value;
+  const svc = DB.services.find(s=>s.id===sel);
+  const date = document.getElementById('svcDate').value || todayISO();
+  const odoV = document.getElementById('svcOdo').value;
+  const odo = odoV==='' ? null : parseInt(odoV);
+  const cost = parseFloat(document.getElementById('svcCost').value)||0;
+  const notes = document.getElementById('svcNotes').value.trim();
+  const photos = (window._svcPhotos||[]).slice();
+  DB.serviceLog.unshift({id:uid(), serviceId:sel, item:svc?svc.item:'', date, odometer:odo, cost, notes, photos});
+  if(svc){ svc.lastDoneDate=date; if(odo!=null) svc.lastDoneKm=odo; }
+  if(cost>0){
+    DB.expenses.unshift({id:uid(), date, category:'Service & repairs', amount:cost,
+      notes:(svc?svc.item:'Service'), photos, linked:true});
+  }
+  saveDB(); closeModal(); renderAll();
+}
+function deleteServiceLogEntry(id){
+  if(!confirm('Delete this service record?')) return;
+  DB.serviceLog = DB.serviceLog.filter(s=>s.id!==id); saveDB(); renderAll();
+}
+function renderService(){
+  const rows = DB.services.map(s=>({s, st:serviceStatus(s)})).sort((a,b)=>a.st.sortKey-b.st.sortKey);
+  const due = document.getElementById('serviceDueList');
+  due.innerHTML = rows.length ? rows.map(r=>`
+    <div class="list-item tap" onclick="openServiceItemModal('${r.s.id}')">
+      <div>
+        <div class="title">${esc(r.s.item)}</div>
+        <div class="meta">Every ${r.s.intervalKm?Number(r.s.intervalKm).toLocaleString('en-IN')+' km':''}${(r.s.intervalKm&&r.s.intervalMonths)?' / ':''}${r.s.intervalMonths?r.s.intervalMonths+' months':''}${r.s.lastDoneDate?' · last done '+fmtDate(r.s.lastDoneDate):' · not logged yet'}</div>
+      </div>
+      <span class="pill ${r.st.status}">${r.st.label}</span>
+    </div>`).join('') : '<div class="empty">No items yet. Add your first maintenance item below.</div>';
+  const hist = document.getElementById('serviceHistoryList');
+  hist.innerHTML = DB.serviceLog.length ? DB.serviceLog.map(l=>`
+    <div class="list-item">
+      <div>
+        <div class="title">${esc(l.item)}</div>
+        <div class="meta">${fmtDate(l.date)}${l.odometer!=null?' · '+Number(l.odometer).toLocaleString('en-IN')+' km':''}${l.cost?' · '+inr(l.cost):''}</div>
+        ${l.notes?`<div class="meta">${esc(l.notes)}</div>`:''}
+        ${l.photos&&l.photos.length?`<div class="thumb-row">${l.photos.map(p=>`<img class="thumb" src="${p}">`).join('')}</div>`:''}
+      </div>
+      <button class="small-link" onclick="deleteServiceLogEntry('${l.id}')">✕</button>
+    </div>`).join('') : '<div class="empty">No service records logged yet. Tap + to log one.</div>';
+}
+
+/* =========================================================================
+   DOCUMENTS
+   ========================================================================= */
+function openDocModal(editId){
+  const d = editId ? DB.documents.find(x=>x.id===editId) : null;
+  showModal(`
+    <button class="close-x" onclick="closeModal()">✕</button>
+    <h3>${d?'Edit document':'Add document'}</h3>
+    <label>Type</label>
+    <select id="docType">${DOC_TYPES.map(t=>`<option ${d&&d.type===t?'selected':''}>${t}</option>`).join('')}</select>
+    <label>Name / policy number (optional)</label>
+    <input id="docName" value="${d?esc(d.name):''}" placeholder="Insurer, policy no.">
+    <label>Expiry date</label><input id="docExpiry" type="date" value="${d?d.expiryDate:''}">
+    <label>Notes</label><textarea id="docNotes" rows="2">${d?esc(d.notes):''}</textarea>
+    <label>Photos — the document itself</label>
+    <input type="file" id="docPhotoInput" accept="image/*" multiple>
+    <div class="thumb-row" id="docThumbs"></div>
+    <button class="btn block" onclick="saveDoc('${editId||''}')">Save</button>
+    ${d?`<button class="btn danger block" style="margin-top:8px;" onclick="deleteDoc('${editId}')">Delete</button>`:''}
+  `);
+  window._docPhotos = d ? (d.photos||[]).slice() : [];
+  renderThumbs('docThumbs', window._docPhotos, true);
+  attachPhotoInput('docPhotoInput','_docPhotos','docThumbs');
+}
+function saveDoc(editId){
+  const type = document.getElementById('docType').value;
+  const name = document.getElementById('docName').value.trim();
+  const expiryDate = document.getElementById('docExpiry').value;
+  const notes = document.getElementById('docNotes').value.trim();
+  if(!expiryDate){ alert('Please set an expiry date'); return; }
+  if(editId){ Object.assign(DB.documents.find(x=>x.id===editId), {type,name,expiryDate,notes,photos:window._docPhotos}); }
+  else { DB.documents.push({id:uid(), type, name, expiryDate, notes, photos:window._docPhotos}); }
+  saveDB(); closeModal(); renderAll();
+}
+function deleteDoc(id){
+  if(!confirm('Delete this document?')) return;
+  DB.documents = DB.documents.filter(d=>d.id!==id); saveDB(); closeModal(); renderAll();
+}
+function docStatus(d){
+  const days = daysBetween(todayISO(), d.expiryDate);
+  if(days<0)  return {status:'bad',  label:'expired '+Math.abs(days)+' d ago', days};
+  if(days<=DB.settings.docReminderDays) return {status:'warn', label:days+' d left', days};
+  return {status:'good', label:days+' d left', days};
+}
+function renderDocs(){
+  const el = document.getElementById('docsList');
+  if(!DB.documents.length){ el.innerHTML='<div class="empty">No documents yet. Tap + to add insurance, PUC, RC, road tax or an AMC.</div>'; return; }
+  el.innerHTML = DB.documents.slice().sort((a,b)=> new Date(a.expiryDate)-new Date(b.expiryDate)).map(d=>{
+    const st = docStatus(d);
+    return `<div class="list-item tap" onclick="openDocModal('${d.id}')">
+      <div>
+        <div class="title">${esc(d.type)}${d.name?' — '+esc(d.name):''}</div>
+        <div class="meta">Expires ${fmtDate(d.expiryDate)}</div>
+        ${d.notes?`<div class="meta">${esc(d.notes)}</div>`:''}
+        ${d.photos&&d.photos.length?`<div class="thumb-row">${d.photos.map(p=>`<img class="thumb" src="${p}">`).join('')}</div>`:''}
+      </div>
+      <span class="pill ${st.status}">${st.label}</span>
+    </div>`;
+  }).join('');
+}
+
+/* =========================================================================
+   FUEL + COST PER KM
+   ========================================================================= */
+function openFuelModal(){
+  showModal(`
+    <button class="close-x" onclick="closeModal()">✕</button>
+    <h3>Log a fill-up</h3>
+    <label>Date</label><input id="fuelDate" type="date" value="${todayISO()}">
+    <label>Odometer reading (km)</label><input id="fuelOdo" type="number" value="${currentOdometer()||''}">
+    <label>Litres filled</label><input id="fuelLitres" type="number" step="0.01" placeholder="e.g. 35.50">
+    <label>Total cost (₹)</label><input id="fuelCost" type="number" placeholder="e.g. 3550">
+    <button class="btn block" onclick="saveFuel()">Save</button>
+    <div class="footer-note" style="text-align:left; padding-bottom:0;">Mileage and cost per km are calculated between consecutive fill-ups, so the first entry only sets a baseline.</div>
+  `);
+}
+function saveFuel(){
+  const date = document.getElementById('fuelDate').value || todayISO();
+  const odometer = parseInt(document.getElementById('fuelOdo').value);
+  const litres = parseFloat(document.getElementById('fuelLitres').value);
+  const cost = parseFloat(document.getElementById('fuelCost').value)||0;
+  if(!odometer || !litres){ alert('Odometer reading and litres are both needed'); return; }
+  DB.fuel.unshift({id:uid(), date, odometer, litres, cost});
+  if(cost>0) DB.expenses.unshift({id:uid(), date, category:'Fuel', amount:cost, notes:litres+' L', photos:[], linked:true});
+  saveDB(); closeModal(); renderAll();
+}
+function deleteFuel(id){
+  if(!confirm('Delete this fill-up?')) return;
+  DB.fuel = DB.fuel.filter(f=>f.id!==id); saveDB(); renderAll();
+}
+function fuelSeries(){
+  const sorted = DB.fuel.slice().filter(f=>f.odometer!=null).sort((a,b)=>a.odometer-b.odometer);
+  const out=[];
+  for(let i=1;i<sorted.length;i++){
+    const prev=sorted[i-1], cur=sorted[i];
+    const km = cur.odometer - prev.odometer;
+    if(km>0 && cur.litres>0){
+      out.push({date:cur.date, km, kmpl: km/cur.litres, costPerKm: cur.cost>0 ? cur.cost/km : null});
+    }
+  }
+  return out;
+}
+function odoSpan(){
+  const odos=[];
+  DB.fuel.forEach(f=>{ if(f.odometer!=null) odos.push(f.odometer); });
+  DB.serviceLog.forEach(s=>{ if(s.odometer!=null) odos.push(s.odometer); });
+  if(odos.length<2) return null;
+  return Math.max(...odos) - Math.min(...odos);
+}
+function allInCostPerKm(){
+  const span = odoSpan();
+  if(!span) return null;
+  const total = DB.expenses.reduce((a,b)=>a+Number(b.amount||0),0);
+  return total>0 ? total/span : null;
+}
+function renderFuel(){
+  const ser = fuelSeries();
+  const kmpls = ser.map(s=>s.kmpl);
+  const avgKmpl = kmpls.length ? kmpls.reduce((a,b)=>a+b,0)/kmpls.length : null;
+  const lastKmpl = kmpls.length ? kmpls[kmpls.length-1] : null;
+  const fuelCPK = ser.filter(s=>s.costPerKm!=null);
+  const avgFuelCPK = fuelCPK.length ? fuelCPK.reduce((a,b)=>a+b.costPerKm,0)/fuelCPK.length : null;
+  const allCPK = allInCostPerKm();
+  document.getElementById('fuelStats').innerHTML = `
+    <div class="stat"><div class="num">${lastKmpl?lastKmpl.toFixed(1):'–'}</div><div class="lbl">Last km/l</div></div>
+    <div class="stat"><div class="num">${avgKmpl?avgKmpl.toFixed(1):'–'}</div><div class="lbl">Average km/l</div></div>
+    <div class="stat"><div class="num">${avgFuelCPK?inr2(avgFuelCPK):'–'}</div><div class="lbl">Fuel cost / km</div></div>
+    <div class="stat"><div class="num">${allCPK?inr2(allCPK):'–'}</div><div class="lbl">All-in cost / km</div></div>`;
+  document.getElementById('fuelChartNote').textContent = ser.length>=2
+    ? 'Blue line: km/l per fill-up. All-in cost per km counts every logged expense across '+(odoSpan()||0).toLocaleString('en-IN')+' km.'
+    : '';
+  drawChart(ser);
+  const list = document.getElementById('fuelList');
+  list.innerHTML = DB.fuel.length ? DB.fuel.slice().sort((a,b)=>b.odometer-a.odometer).map(f=>{
+    const m = ser.find(s=>s.date===f.date);
+    return `<div class="list-item">
+      <div>
+        <div class="title">${Number(f.odometer).toLocaleString('en-IN')} km</div>
+        <div class="meta">${fmtDate(f.date)} · ${f.litres} L · ${inr(f.cost)}${m?' · '+m.kmpl.toFixed(1)+' km/l'+(m.costPerKm?' · '+inr2(m.costPerKm)+'/km':''):''}</div>
+      </div>
+      <button class="small-link" onclick="deleteFuel('${f.id}')">✕</button>
+    </div>`;
+  }).join('') : '<div class="empty">No fill-ups logged yet. Tap + to add one.</div>';
+}
+function drawChart(data){
+  const canvas = document.getElementById('fuelChart');
+  const ctx = canvas.getContext('2d');
+  const cs = getComputedStyle(document.documentElement);
+  const accent = cs.getPropertyValue('--accent').trim() || '#8fb8e8';
+  const line = cs.getPropertyValue('--line').trim() || '#2a2f3a';
+  const muted = cs.getPropertyValue('--muted').trim() || '#9aa3af';
+  const w = canvas.clientWidth || 320;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = w*dpr; canvas.height = 130*dpr; ctx.scale(dpr,dpr);
+  ctx.clearRect(0,0,w,130);
+  if(data.length<2){
+    ctx.fillStyle = muted; ctx.font='0.75rem sans-serif'; ctx.textAlign='center';
+    ctx.fillText('Log at least 3 fill-ups to see a trend', w/2, 68); return;
+  }
+  const vals = data.map(d=>d.kmpl);
+  const lo = Math.min(...vals)*0.92, hi = Math.max(...vals)*1.08;
+  const padL=32, padR=8, padT=10, padB=20;
+  const pw = w-padL-padR, ph = 130-padT-padB;
+  ctx.strokeStyle=line; ctx.lineWidth=1;
+  for(let i=0;i<=3;i++){ const y=padT+ph*i/3; ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(w-padR,y); ctx.stroke(); }
+  const X = i => padL + pw*(i/(data.length-1));
+  const Y = v => padT + ph*(1-(v-lo)/((hi-lo)||1));
+  ctx.strokeStyle=accent; ctx.lineWidth=2; ctx.beginPath();
+  data.forEach((d,i)=>{ i? ctx.lineTo(X(i),Y(d.kmpl)) : ctx.moveTo(X(i),Y(d.kmpl)); });
+  ctx.stroke();
+  ctx.fillStyle=accent;
+  data.forEach((d,i)=>{ ctx.beginPath(); ctx.arc(X(i),Y(d.kmpl),3,0,Math.PI*2); ctx.fill(); });
+  ctx.fillStyle=muted; ctx.font='0.625rem sans-serif'; ctx.textAlign='right';
+  ctx.fillText(hi.toFixed(1), padL-5, padT+4);
+  ctx.fillText(lo.toFixed(1), padL-5, padT+ph+3);
+  ctx.textAlign='left';  ctx.fillText(fmtDate(data[0].date).slice(0,6), padL, 127);
+  ctx.textAlign='right'; ctx.fillText(fmtDate(data[data.length-1].date).slice(0,6), w-padR, 127);
+}
+
+/* =========================================================================
+   EXPENSES
+   ========================================================================= */
+let expenseFilter='All';
+function openExpenseModal(){
+  showModal(`
+    <button class="close-x" onclick="closeModal()">✕</button>
+    <h3>Log an expense</h3>
+    <label>Date</label><input id="expDate" type="date" value="${todayISO()}">
+    <label>Category</label>
+    <select id="expCat">${DB.settings.categories.map(c=>`<option>${esc(c)}</option>`).join('')}</select>
+    <label>Amount (₹)</label><input id="expAmt" type="number" placeholder="e.g. 500">
+    <label>Notes</label><textarea id="expNotes" rows="2"></textarea>
+    <label>Photo — receipt (optional)</label>
+    <input type="file" id="expPhotoInput" accept="image/*" multiple>
+    <div class="thumb-row" id="expThumbs"></div>
+    <button class="btn block" onclick="saveExpense()">Save</button>
+    <div class="footer-note" style="text-align:left; padding-bottom:0;">Add or remove categories in Settings.</div>
+  `);
+  window._expPhotos=[]; attachPhotoInput('expPhotoInput','_expPhotos','expThumbs');
+}
+function saveExpense(){
+  const amount = parseFloat(document.getElementById('expAmt').value);
+  if(!amount){ alert('Enter an amount'); return; }
+  DB.expenses.unshift({id:uid(), date:document.getElementById('expDate').value||todayISO(),
+    category:document.getElementById('expCat').value, amount,
+    notes:document.getElementById('expNotes').value.trim(), photos:(window._expPhotos||[]).slice()});
+  saveDB(); closeModal(); renderAll();
+}
+function deleteExpense(id){
+  if(!confirm('Delete this expense?')) return;
+  DB.expenses = DB.expenses.filter(e=>e.id!==id); saveDB(); renderAll();
+}
+function monthExpenses(){
+  const now=new Date();
+  return DB.expenses.filter(e=>{ const d=new Date(e.date+'T00:00:00');
+    return d.getFullYear()===now.getFullYear() && d.getMonth()===now.getMonth(); });
+}
+function renderExpense(){
+  const byCat={};
+  monthExpenses().forEach(e=>{ byCat[e.category]=(byCat[e.category]||0)+Number(e.amount); });
+  const total = Object.values(byCat).reduce((a,b)=>a+b,0);
+  const catEl = document.getElementById('expenseByCat');
+  catEl.innerHTML = total ? Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([c,a])=>`
+      <div style="margin-bottom:9px;">
+        <div class="row"><span style="font-size:0.8125rem;">${esc(c)}</span><span style="font-size:0.8125rem; font-weight:700;">${inr(a)}</span></div>
+        <div class="bar"><div style="width:${(a/total*100).toFixed(0)}%;"></div></div>
+      </div>`).join('') + `<div class="row" style="margin-top:12px; border-top:1px solid var(--line); padding-top:9px;"><strong style="font-size:0.875rem;">Total</strong><strong style="font-size:0.875rem;">${inr(total)}</strong></div>`
+    : '<div class="empty">Nothing logged this month yet.</div>';
+  const cats = ['All', ...DB.settings.categories.filter(c=>DB.expenses.some(e=>e.category===c))];
+  if(!cats.includes(expenseFilter)) expenseFilter='All';
+  document.getElementById('expenseFilterChips').innerHTML =
+    cats.map(c=>`<span class="chip ${expenseFilter===c?'active':''}" onclick="setExpenseFilter('${esc(c).replace(/'/g,'&#39;')}')">${esc(c)}</span>`).join('');
+  const filtered = expenseFilter==='All' ? DB.expenses : DB.expenses.filter(e=>e.category===expenseFilter);
+  document.getElementById('expenseList').innerHTML = filtered.length ? filtered.map(e=>`
+    <div class="list-item">
+      <div>
+        <div class="title">${esc(e.category)} — ${inr(e.amount)}</div>
+        <div class="meta">${fmtDate(e.date)}${e.notes?' · '+esc(e.notes):''}${e.linked?' · auto-logged':''}</div>
+        ${e.photos&&e.photos.length?`<div class="thumb-row">${e.photos.map(p=>`<img class="thumb" src="${p}">`).join('')}</div>`:''}
+      </div>
+      <button class="small-link" onclick="deleteExpense('${e.id}')">✕</button>
+    </div>`).join('') : '<div class="empty">No expenses to show.</div>';
+}
+function setExpenseFilter(c){ expenseFilter=c; renderExpense(); }
+
+/* =========================================================================
+   CARE TASKS — scheduling, due dates, reminders
+   ========================================================================= */
+function currentSeason(){
+  const m = new Date().getMonth()+1;
+  if(m>=6 && m<=9) return {key:'monsoon', name:'Monsoon (Jun–Sep)'};
+  if(m>=3 && m<=5) return {key:'summer',  name:'Summer (Mar–May)'};
+  return {key:'winter', name:'Winter / dry (Nov–Feb)'};
+}
+function nextWeekdayFrom(iso, weekday){
+  let d = new Date(iso+'T00:00:00');
+  for(let i=0;i<8;i++){
+    if(d.getDay()===weekday) return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+    d.setDate(d.getDate()+1);
+  }
+  return iso;
+}
+function nextDue(task){
+  const f = task.freq || {type:'daily'};
+  const today = todayISO();
+  if(f.type==='date'){
+    if(!f.date) return null;
+    if(task.lastDone && daysBetween(f.date, task.lastDone) >= 0) return null;  // done on/after the date
+    return f.date;
+  }
+  if(f.type==='daily')  return task.lastDone ? addDaysISO(task.lastDone,1) : today;
+  if(f.type==='interval') return task.lastDone ? addDaysISO(task.lastDone, Math.max(1,Number(f.days)||1)) : today;
+  if(f.type==='weekday'){
+    const start = task.lastDone ? addDaysISO(task.lastDone,1) : today;
+    return nextWeekdayFrom(start, Number(f.weekday)||0);
+  }
+  return today;
+}
+function taskState(task){
+  const nd = nextDue(task);
+  if(!nd) return {done:true, label:'Done', status:'good', days:null, nextDue:null};
+  const days = daysBetween(todayISO(), nd);
+  if(days>0)  return {done:true,  label:'next '+(days===1?'tomorrow':fmtDate(nd)), status:'neutral', days, nextDue:nd};
+  if(days===0) return {done:false, label:'due today', status:'warn', days:0, nextDue:nd};
+  return {done:false, label:'overdue '+Math.abs(days)+' d', status:'bad', days, nextDue:nd};
+}
+function freqLabel(task){
+  const f = task.freq || {};
+  if(f.type==='daily') return 'Daily';
+  if(f.type==='interval') return 'Every '+f.days+' days';
+  if(f.type==='weekday') return 'Weekly on '+WEEKDAYS[Number(f.weekday)||0];
+  if(f.type==='date') return 'On '+fmtDate(f.date);
+  return '';
+}
+function reminderFor(task){
+  return (task.reminderDays==null || task.reminderDays==='') ? Number(DB.settings.reminderDays) : Number(task.reminderDays);
+}
+function toggleCare(id, checked){
+  const t = DB.careTasks.find(x=>x.id===id); if(!t) return;
+  t.lastDone = checked ? todayISO() : null;
+  saveDB(); renderAll();
+}
+function openCareTaskModal(id){
+  const t = id ? DB.careTasks.find(x=>x.id===id) : null;
+  const f = t ? (t.freq||{}) : {type:'weekday', weekday:0};
+  const groups = [['daily','Daily'],['weekly','Weekly'],['periodic','Periodic'],['dated','Scheduled dates'],['seasonal','Seasonal']];
+  showModal(`
+    <button class="close-x" onclick="closeModal()">✕</button>
+    <h3>${t?'Edit care task':'Add care task'}</h3>
+    <label>Task</label><input id="ctName" value="${t?esc(t.t):''}" placeholder="e.g. Replace wiper blades">
+    <label>Note (optional)</label><input id="ctSub" value="${t&&t.sub?esc(t.sub):''}" placeholder="Short reminder detail">
+    <label>Section on the Care screen</label>
+    <select id="ctGroup">${groups.map(([v,n])=>`<option value="${v}" ${t&&t.group===v?'selected':''}>${n}</option>`).join('')}</select>
+    <label>Schedule</label>
+    <select id="ctType" onchange="careTypeChanged()">
+      <option value="daily"    ${f.type==='daily'?'selected':''}>Every day</option>
+      <option value="weekday"  ${f.type==='weekday'?'selected':''}>Weekly, on a chosen day</option>
+      <option value="interval" ${f.type==='interval'?'selected':''}>Every N days</option>
+      <option value="date"     ${f.type==='date'?'selected':''}>On a specific date</option>
+    </select>
+    <div id="ctWeekdayWrap" style="display:none;">
+      <label>Day of the week</label>
+      <select id="ctWeekday">${WEEKDAYS.map((d,i)=>`<option value="${i}" ${Number(f.weekday)===i?'selected':''}>${d}</option>`).join('')}</select>
+    </div>
+    <div id="ctDaysWrap" style="display:none;">
+      <label>Interval in days</label><input id="ctDays" type="number" min="1" value="${f.days||30}">
+    </div>
+    <div id="ctDateWrap" style="display:none;">
+      <label>Date</label><input id="ctDate" type="date" value="${f.date||''}">
+    </div>
+    <label>Remind me this many days ahead (blank = use the ${DB.settings.reminderDays}-day default)</label>
+    <input id="ctRemind" type="number" min="0" max="90" value="${t&&t.reminderDays!=null?t.reminderDays:''}">
+    <button class="btn block" onclick="saveCareTask('${id||''}')">Save</button>
+    ${t?`<button class="btn secondary block" style="margin-top:8px;" onclick="clearCareDone('${id}')">Clear 'last done' date</button>
+         <button class="btn danger block" style="margin-top:8px;" onclick="deleteCareTask('${id}')">Delete task</button>`:''}
+  `);
+  careTypeChanged();
+}
+function careTypeChanged(){
+  const v = document.getElementById('ctType').value;
+  document.getElementById('ctWeekdayWrap').style.display = v==='weekday'?'block':'none';
+  document.getElementById('ctDaysWrap').style.display    = v==='interval'?'block':'none';
+  document.getElementById('ctDateWrap').style.display    = v==='date'?'block':'none';
+}
+function saveCareTask(id){
+  const name = document.getElementById('ctName').value.trim();
+  if(!name){ alert('Enter the task'); return; }
+  const type = document.getElementById('ctType').value;
+  const freq = {type};
+  if(type==='weekday')  freq.weekday = parseInt(document.getElementById('ctWeekday').value)||0;
+  if(type==='interval'){ freq.days = parseInt(document.getElementById('ctDays').value)||30; }
+  if(type==='date'){
+    freq.date = document.getElementById('ctDate').value;
+    if(!freq.date){ alert('Pick a date'); return; }
+  }
+  const rv = document.getElementById('ctRemind').value;
+  const reminderDays = rv==='' ? null : Math.max(0, parseInt(rv)||0);
+  const group = document.getElementById('ctGroup').value;
+  const sub = document.getElementById('ctSub').value.trim();
+  if(id){
+    const t = DB.careTasks.find(x=>x.id===id);
+    Object.assign(t, {t:name, sub, group, freq, reminderDays});
+    if(group==='seasonal' && !t.season) t.season = currentSeason().key;
+  } else {
+    const t = {id:uid(), t:name, sub, group, freq, reminderDays, lastDone:null, custom:true};
+    if(group==='seasonal') t.season = currentSeason().key;
+    DB.careTasks.push(t);
+  }
+  saveDB(); closeModal(); renderAll();
+}
+function clearCareDone(id){
+  const t = DB.careTasks.find(x=>x.id===id); if(!t) return;
+  t.lastDone = null; saveDB(); closeModal(); renderAll();
+}
+function deleteCareTask(id){
+  if(!confirm('Delete this care task?')) return;
+  DB.careTasks = DB.careTasks.filter(t=>t.id!==id); saveDB(); closeModal(); renderAll();
+}
+function careRow(t){
+  const st = taskState(t);
+  return `<div class="chk">
+    <input type="checkbox" ${st.done?'checked':''} onchange="toggleCare('${t.id}', this.checked)">
+    <div class="t">${esc(t.t)}
+      <div class="sub">${freqLabel(t)}${t.sub?' · '+esc(t.sub):''}${t.lastDone?' · last done '+fmtDate(t.lastDone):''}</div>
+    </div>
+    <span class="pill ${st.status}" style="margin-top:1px;">${st.label}</span>
+    <button class="gear" onclick="openCareTaskModal('${t.id}')">⚙</button>
+  </div>`;
+}
+function renderCare(){
+  const byGroup = g => DB.careTasks.filter(t=>t.group===g);
+  const season = currentSeason();
+  const fill = (elId, tasks, emptyMsg) => {
+    document.getElementById(elId).innerHTML = tasks.length ? tasks.map(careRow).join('')
+      : `<div class="empty">${emptyMsg}</div>`;
+  };
+  fill('careDaily', byGroup('daily'), 'No daily tasks.');
+  fill('careWeekly', byGroup('weekly'), 'No weekly tasks.');
+  fill('carePeriodic', byGroup('periodic'), 'No periodic tasks.');
+  document.getElementById('careSeasonTitle').textContent = 'Seasonal — ' + season.name;
+  fill('careSeasonal', DB.careTasks.filter(t=>t.group==='seasonal' && t.season===season.key),
+    'No tasks for this season.');
+  fill('careDated', byGroup('dated'),
+    'Nothing scheduled by date. Add a task here for one-off jobs — a studio appointment, a coating refresh.');
+}
+
+/* =========================================================================
+   HOME
+   ========================================================================= */
+function renderHome(){
+  const rows = DB.services.map(s=>({s, st:serviceStatus(s)})).filter(r=>r.st.sortKey<1e9)
+    .sort((a,b)=>a.st.sortKey-b.st.sortKey);
+  document.getElementById('homeNextServiceNum').textContent = rows.length ? rows[0].st.label.split(' · ')[0] : '–';
+  document.getElementById('homeDocNum').textContent = DB.documents.filter(d=>docStatus(d).days <= DB.settings.docReminderDays).length;
+  const wash = DB.careTasks.find(t=>t.id==='wash');
+  document.getElementById('homeWashNum').textContent = (wash && wash.lastDone) ? daysBetween(wash.lastDone, todayISO()) : '–';
+  document.getElementById('homeMonthSpend').textContent = inr(monthExpenses().reduce((a,b)=>a+Number(b.amount),0));
+
+  /* due today */
+  const season = currentSeason();
+  const relevant = DB.careTasks.filter(t=> t.group!=='seasonal' || t.season===season.key );
+  const dueNow = relevant.map(t=>({t, st:taskState(t)})).filter(x=>!x.st.done)
+    .sort((a,b)=>(a.st.days||0)-(b.st.days||0));
+  document.getElementById('homeChecklist').innerHTML = dueNow.length
+    ? dueNow.map(x=>`<div class="list-item tap" onclick="showTab('care')">
+        <div><div class="title" style="font-size:0.8125rem;">${esc(x.t.t)}</div>
+        <div class="meta">${freqLabel(x.t)}</div></div>
+        <span class="pill ${x.st.status}">${x.st.label}</span></div>`).join('')
+    : '<div class="empty">Everything is up to date today 🎉</div>';
+
+  /* coming up — within each task's reminder lead time */
+  const upcoming = relevant.map(t=>({t, st:taskState(t)}))
+    .filter(x=> x.st.nextDue && x.st.days>0 && x.st.days<=reminderFor(x.t))
+    .sort((a,b)=>a.st.days-b.st.days);
+  const docSoon = DB.documents.map(d=>({d, st:docStatus(d)}))
+    .filter(x=>x.st.days>0 && x.st.days<=DB.settings.docReminderDays)
+    .sort((a,b)=>a.st.days-b.st.days);
+  let upHtml = upcoming.map(x=>`<div class="list-item tap" onclick="showTab('care')">
+      <div><div class="title" style="font-size:0.8125rem;">${esc(x.t.t)}</div>
+      <div class="meta">${fmtDate(x.st.nextDue)} · ${freqLabel(x.t)}</div></div>
+      <span class="pill acc">in ${x.st.days} d</span></div>`).join('');
+  upHtml += docSoon.map(x=>`<div class="list-item tap" onclick="showTab('docs')">
+      <div><div class="title" style="font-size:0.8125rem;">${esc(x.d.type)} renewal${x.d.name?' — '+esc(x.d.name):''}</div>
+      <div class="meta">Expires ${fmtDate(x.d.expiryDate)}</div></div>
+      <span class="pill warn">in ${x.st.days} d</span></div>`).join('');
+  document.getElementById('homeUpcoming').innerHTML = upHtml ||
+    `<div class="empty">Nothing due in the next ${DB.settings.reminderDays} days.</div>`;
+
+  /* alerts */
+  const alerts=[];
+  DB.services.forEach(s=>{ const st=serviceStatus(s); if(st.status==='bad') alerts.push(['Service overdue: '+s.item,'service']); });
+  DB.documents.forEach(d=>{ const st=docStatus(d); if(st.days<0) alerts.push(['Expired: '+d.type+(d.name?' ('+d.name+')':''),'docs']); });
+  relevant.forEach(t=>{ const st=taskState(t); if(st.status==='bad' && Math.abs(st.days)>=7) alerts.push(['Care overdue: '+t.t,'care']); });
+  document.getElementById('homeAlerts').innerHTML = alerts.length
+    ? alerts.map(([a,tab])=>`<div class="list-item tap" onclick="showTab('${tab}')">
+        <div class="title" style="font-size:0.8125rem;">${esc(a)}</div><span class="pill bad">!</span></div>`).join('')
+    : '<div class="empty">No alerts.</div>';
+
+  const ser = fuelSeries();
+  document.getElementById('homeMileageVal').textContent = ser.length ? ser[ser.length-1].kmpl.toFixed(1) : '–';
+  const cpk = allInCostPerKm();
+  document.getElementById('homeCostKm').textContent = cpk ? inr2(cpk) : '–';
+  const odo = currentOdometer();
+  document.getElementById('homeOdoVal').textContent = odo ? Number(odo).toLocaleString('en-IN')+' km' : '–';
+}
+
+/* =========================================================================
+   SETTINGS
+   ========================================================================= */
+function renderSettings(){
+  document.getElementById('modeSeg').innerHTML = Object.entries(MODES).map(([k,m])=>
+    `<button class="${DB.settings.mode===k?'active':''}" onclick="setMode('${k}')">${m.name}</button>`).join('');
+  const greyed = DB.settings.mode==='greyscale';
+  document.getElementById('accentSwatches').innerHTML = Object.entries(ACCENTS).map(([k,a])=>
+    `<span class="sw ${DB.settings.accent===k?'active':''}" title="${a.name}"
+       style="background:${DB.settings.mode==='light'?a.light:a.dark}; ${greyed?'filter:grayscale(1); opacity:.5;':''}"
+       onclick="setAccent('${k}')"></span>`).join('');
+  document.getElementById('accentName').textContent = greyed
+    ? 'Greyscale mode ignores the colour choice. Pick Dark or Light to use a pastel shade.'
+    : (ACCENTS[DB.settings.accent]||ACCENTS.blue).name;
+  const fr = document.getElementById('fontRange');
+  fr.value = DB.settings.fontScale;
+  document.getElementById('fontPct').textContent = DB.settings.fontScale + '%';
+  document.getElementById('setReminderDays').value = DB.settings.reminderDays;
+  document.getElementById('setDocReminderDays').value = DB.settings.docReminderDays;
+  document.getElementById('catManageList').innerHTML = DB.settings.categories.map(c=>{
+    const used = DB.expenses.some(e=>e.category===c);
+    return `<div class="list-item"><div><div class="title" style="font-size:0.8125rem;">${esc(c)}</div>
+      ${used?'<div class="meta">in use by logged expenses</div>':''}</div>
+      <button class="small-link" onclick="removeCategory('${esc(c).replace(/'/g,'&#39;')}')">Remove</button></div>`;
+  }).join('');
+  const P = DB.settings.print;
+  const items = [['home','Dashboard summary'],['service','Service schedule & history'],['docs','Documents'],
+    ['fuel','Fuel log & mileage'],['expenses','Expenses'],['care','Care checklist'],['document','Full care schedule document']];
+  document.getElementById('printChooser').innerHTML = items.map(([k,n])=>
+    `<div class="chk"><input type="checkbox" ${P[k]?'checked':''} onchange="setPrintOpt('${k}', this.checked)">
+     <div class="t">${n}</div></div>`).join('');
+}
+function setMode(m){ DB.settings.mode=m; saveDB(); applyTheme(); renderSettings(); renderFuel(); }
+function setAccent(a){ DB.settings.accent=a; if(DB.settings.mode==='greyscale') DB.settings.mode='dark'; saveDB(); applyTheme(); renderSettings(); renderFuel(); }
+document.getElementById('fontRange').addEventListener('input', e=>{
+  DB.settings.fontScale = parseInt(e.target.value);
+  document.getElementById('fontPct').textContent = DB.settings.fontScale+'%';
+  applyTheme();
+});
+document.getElementById('fontRange').addEventListener('change', ()=>{ saveDB(); renderFuel(); });
+function saveReminderSettings(){
+  DB.settings.reminderDays = Math.max(0, parseInt(document.getElementById('setReminderDays').value)||0);
+  DB.settings.docReminderDays = Math.max(1, parseInt(document.getElementById('setDocReminderDays').value)||30);
+  saveDB(); renderAll(); alert('Reminder settings saved.');
+}
+function addCategory(){
+  const v = document.getElementById('newCatName').value.trim();
+  if(!v) return;
+  if(DB.settings.categories.some(c=>c.toLowerCase()===v.toLowerCase())){ alert('That category already exists.'); return; }
+  DB.settings.categories.push(v);
+  document.getElementById('newCatName').value='';
+  saveDB(); renderSettings(); renderExpense();
+}
+function removeCategory(c){
+  if(DB.expenses.some(e=>e.category===c)){
+    if(!confirm('Expenses are logged under "'+c+'". Removing the category keeps those entries but you cannot pick it again. Continue?')) return;
+  }
+  DB.settings.categories = DB.settings.categories.filter(x=>x!==c);
+  if(!DB.settings.categories.length) DB.settings.categories = DEFAULT_CATEGORIES.slice();
+  saveDB(); renderSettings(); renderExpense();
+}
+function setPrintOpt(k,v){ DB.settings.print[k]=v; saveDB(); }
+
+/* ---------------- backup / restore / reset ---------------- */
+function backupData(){
+  const jsonStr = JSON.stringify(DB,null,1);
+  const filename = 'car-maintenance-backup-'+todayISO()+'.json';
+  if(window.AndroidBridge && window.AndroidBridge.saveBackup){
+    // Native app: hand the JSON to Android, which saves it to the Downloads folder.
+    window.AndroidBridge.saveBackup(jsonStr, filename);
+    return;
+  }
+  const blob = new Blob([jsonStr], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+}
+document.getElementById('restoreInput').addEventListener('change', e=>{
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = ev=>{
+    try{
+      const d = JSON.parse(ev.target.result);
+      if(!d || typeof d!=='object' || !('services' in d)) throw new Error('not a backup file');
+      if(!confirm('Replace all current data with this backup?')) return;
+      localStorage.setItem(DB_KEY, JSON.stringify(d));
+      DB = loadDB(); applyTheme(); renderAll();
+      alert('Backup restored.');
+    }catch(err){ alert('That file could not be read as a backup.'); }
+    e.target.value='';
+  };
+  r.readAsText(f);
+});
+function resetDefaults(){
+  if(!confirm('Reset everything to defaults? All logged data will be deleted.')) return;
+  if(!confirm('This cannot be undone. Continue?')) return;
+  DB = freshDB(); saveDB(); applyTheme(); renderAll();
+  alert('App reset to defaults.');
+}
+
+/* ---------------- print ---------------- */
+function doPrint(){
+  const P = DB.settings.print;
+  if(!Object.values(P).some(Boolean)){ alert('Select at least one section to print.'); return; }
+  let h = `<h1>Car Maintenance Report</h1>
+    <div class="pmeta">Generated ${fmtDate(todayISO())} · Odometer ${currentOdometer()?Number(currentOdometer()).toLocaleString('en-IN')+' km':'not recorded'} · App v${APP_VERSION}</div>`;
+  if(P.home){
+    const cpk = allInCostPerKm(); const ser = fuelSeries();
+    h += `<h2>Summary</h2><table><tbody>
+      <tr><th>Odometer</th><td>${currentOdometer()?Number(currentOdometer()).toLocaleString('en-IN')+' km':'–'}</td></tr>
+      <tr><th>Last mileage</th><td>${ser.length?ser[ser.length-1].kmpl.toFixed(1)+' km/l':'–'}</td></tr>
+      <tr><th>All-in cost per km</th><td>${cpk?inr2(cpk):'–'}</td></tr>
+      <tr><th>Spend this month</th><td>${inr(monthExpenses().reduce((a,b)=>a+Number(b.amount),0))}</td></tr>
+      <tr><th>Documents expiring within ${DB.settings.docReminderDays} days</th><td>${DB.documents.filter(d=>docStatus(d).days<=DB.settings.docReminderDays).length}</td></tr>
+      </tbody></table>`;
+  }
+  if(P.service){
+    h += `<h2>Maintenance schedule</h2><table><thead><tr><th>Item</th><th>Interval</th><th>Last done</th><th>Status</th></tr></thead><tbody>`;
+    DB.services.forEach(s=>{ const st=serviceStatus(s);
+      h += `<tr><td>${esc(s.item)}</td><td>${s.intervalKm?Number(s.intervalKm).toLocaleString('en-IN')+' km':''}${(s.intervalKm&&s.intervalMonths)?' / ':''}${s.intervalMonths?s.intervalMonths+' mo':''}</td>
+      <td>${s.lastDoneDate?fmtDate(s.lastDoneDate):'–'}${s.lastDoneKm!=null?'<br>'+Number(s.lastDoneKm).toLocaleString('en-IN')+' km':''}</td><td>${st.label}</td></tr>`; });
+    h += `</tbody></table>`;
+    if(DB.serviceLog.length){
+      h += `<h2>Service history</h2><table><thead><tr><th>Date</th><th>Item</th><th>Odometer</th><th>Cost</th><th>Notes</th></tr></thead><tbody>`;
+      DB.serviceLog.forEach(l=>{ h += `<tr><td>${fmtDate(l.date)}</td><td>${esc(l.item)}</td><td>${l.odometer!=null?Number(l.odometer).toLocaleString('en-IN'):'–'}</td><td>${l.cost?inr(l.cost):'–'}</td><td>${esc(l.notes||'')}</td></tr>`; });
+      h += `</tbody></table>`;
+    }
+  }
+  if(P.docs){
+    h += `<h2>Documents</h2><table><thead><tr><th>Type</th><th>Name / policy</th><th>Expiry</th><th>Status</th></tr></thead><tbody>`;
+    if(!DB.documents.length) h += `<tr><td colspan="4">None recorded</td></tr>`;
+    DB.documents.slice().sort((a,b)=>new Date(a.expiryDate)-new Date(b.expiryDate)).forEach(d=>{
+      h += `<tr><td>${esc(d.type)}</td><td>${esc(d.name||'')}</td><td>${fmtDate(d.expiryDate)}</td><td>${docStatus(d).label}</td></tr>`; });
+    h += `</tbody></table>`;
+  }
+  if(P.fuel){
+    const ser = fuelSeries();
+    h += `<h2>Fuel log</h2><table><thead><tr><th>Date</th><th>Odometer</th><th>Litres</th><th>Cost</th><th>km/l</th></tr></thead><tbody>`;
+    if(!DB.fuel.length) h += `<tr><td colspan="5">None recorded</td></tr>`;
+    DB.fuel.slice().sort((a,b)=>b.odometer-a.odometer).forEach(f=>{
+      const m = ser.find(s=>s.date===f.date);
+      h += `<tr><td>${fmtDate(f.date)}</td><td>${Number(f.odometer).toLocaleString('en-IN')}</td><td>${f.litres}</td><td>${inr(f.cost)}</td><td>${m?m.kmpl.toFixed(1):'–'}</td></tr>`; });
+    h += `</tbody></table>`;
+  }
+  if(P.expenses){
+    h += `<h2>Expenses</h2><table><thead><tr><th>Date</th><th>Category</th><th>Amount</th><th>Notes</th></tr></thead><tbody>`;
+    if(!DB.expenses.length) h += `<tr><td colspan="4">None recorded</td></tr>`;
+    DB.expenses.forEach(e=>{ h += `<tr><td>${fmtDate(e.date)}</td><td>${esc(e.category)}</td><td>${inr(e.amount)}</td><td>${esc(e.notes||'')}</td></tr>`; });
+    const tot = DB.expenses.reduce((a,b)=>a+Number(b.amount),0);
+    h += `<tr><th colspan="2">Total</th><th>${inr(tot)}</th><th></th></tr></tbody></table>`;
+  }
+  if(P.care){
+    const season = currentSeason();
+    h += `<h2>Care checklist</h2><table><thead><tr><th>Task</th><th>Schedule</th><th>Last done</th><th>Next due</th></tr></thead><tbody>`;
+    DB.careTasks.filter(t=>t.group!=='seasonal'||t.season===season.key).forEach(t=>{
+      const st=taskState(t);
+      h += `<tr><td>${esc(t.t)}</td><td>${freqLabel(t)}</td><td>${t.lastDone?fmtDate(t.lastDone):'–'}</td><td>${st.nextDue?fmtDate(st.nextDue):'–'}</td></tr>`; });
+    h += `</tbody></table>`;
+  }
+  if(P.document){
+    const docSec = document.querySelector('#tab-doc .docview').cloneNode(true);
+    docSec.querySelectorAll('.toc, .bottom-spacer').forEach(n=>n.remove());
+    h += `<h2>Full care schedule document</h2><div class="psec">`+docSec.innerHTML+`</div>`;
+  }
+  document.getElementById('printArea').innerHTML = h;
+  setTimeout(()=>window.print(), 80);
+}
+
+/* =========================================================================
+   INIT
+   ========================================================================= */
+function renderAll(){
+  renderHome(); renderService(); renderDocs(); renderFuel(); renderExpense(); renderCare(); renderSettings();
+}
+DB = loadDB();
+applyTheme();
+document.getElementById('headerSub').textContent = 'v'+APP_VERSION+' · Offline · data stays on this device';
+saveDB();
+renderAll();
+window.addEventListener('resize', ()=>renderFuel());
+/* smooth in-page jumps on the document screen */
+document.querySelectorAll('#tab-doc .toc a').forEach(a=>{
+  a.addEventListener('click', e=>{
+    e.preventDefault();
+    const el = document.querySelector(a.getAttribute('href'));
+    if(el) el.scrollIntoView({behavior:'smooth', block:'start'});
+  });
+});
+</script>
+</body>
+</html>

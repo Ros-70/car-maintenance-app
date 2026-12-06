@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    This app is 100% offline, so it asks for almost nothing:
+      - No INTERNET permission at all (there is nothing to connect to).
+      - WRITE_EXTERNAL_STORAGE is requested ONLY on very old Android versions
+        (7.0–9, API 24–28) so the in-app "Backup" button can save a .json file
+        to the Downloads folder. On Android 10 and above this permission does
+        not exist any more / is not needed — saving to Downloads there uses a
+        different, permission-free system API (MediaStore), which is already
+        handled in MainActivity.kt.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:label="@string/app_name"
+        android:theme="@style/Theme.CarMaintenance"
+        android:hardwareAccelerated="true"
+        android:usesCleartextTraffic="false">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+            android:label="@string/app_name"
+            android:theme="@style/Theme.CarMaintenance">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!--
+            Lets the Camera app safely write a photo for us to pick up, when
+            you tap "Camera" from a photo-attachment field. Does not grant
+            access to any other app's files, and does not need a runtime
+            permission.
+        -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+    </application>
+</manifest>

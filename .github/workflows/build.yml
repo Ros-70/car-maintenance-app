@@ -20,8 +20,16 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      # GitHub's own Ubuntu runners already come with an Android SDK
+      # installed (that's what $ANDROID_HOME below points at) — this just
+      # accepts its licenses and makes sure the one platform/build-tools
+      # version this app needs is present, which is normally instant
+      # because it's already there.
       - name: Set up the Android SDK
-        uses: android-actions/setup-android@v3
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
